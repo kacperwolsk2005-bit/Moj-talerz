@@ -2,6 +2,8 @@
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mój talerz – planer diety</title>
 <meta name="claude:search" content="Planer diety po polsku: kalkulator kalorii i makroskładników na podstawie płci, wieku, wagi, wzrostu i aktywności, z filtrem alergenów, diet i nielubianych produktów. Układa jadłospis na pięć posiłków, dobiera przepisy z tego, co jest w lodówce, ma szybkie dania do 30 minut, opcje do pudełka bez podgrzewania i listę zakupów. Zielono-pomidorowy wygląd z kartami przepisów i wykresem makro.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0f130e);--ink:light-dark(#1a1f17,#eef1e9);--mut:light-dark(#566051,#a9b3a2);--g:light-dark(#1f5a36,#86d49d);--gf:#1f5a36;--t:light-dark(#c9381b,#ff7b5e);--y:light-dark(#e9b528,#e3b737);--cb:light-dark(#5f9e4a,#7cc062);--c:light-dark(#f2f5ee,#182016);--l:light-dark(#d9e0d2,#2b3527)}
@@ -22,6 +24,8 @@ pre,.scroll{overflow-x:auto}
 header{background:var(--gf);color:#fff}
 header .w{padding-top:26px}
 header h1{font-size:clamp(36px,6vw,52px);margin:0}
+.brand{display:flex;align-items:center;gap:clamp(10px,2vw,16px)}
+.logo{width:clamp(46px,7vw,62px);height:auto;flex:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.25))}
 header p{margin:.35em 0 18px;color:#d6ead8;max-width:62ch}
 nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 nav button{flex:none;background:none;border:0;color:#d6ead8;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:600;min-height:46px}
@@ -29,7 +33,17 @@ nav button:hover{color:#fff}
 nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 </style>
 <header><div class="w">
-<h1>Mój talerz</h1>
+<div class="brand"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
+<circle cx="32" cy="32" r="31" fill="#fff"/>
+<circle cx="32" cy="32" r="30" fill="none" stroke="#d9e3d4" stroke-width="2"/>
+<g stroke="#fff" stroke-width="2.6" stroke-linejoin="round">
+<path d="M32 9A23 23 0 0 0 32 55Z" fill="#2f7d45"/>
+<path d="M32 9A23 23 0 0 1 55 32H32Z" fill="#f2c443"/>
+<path d="M55 32A23 23 0 0 1 32 55V32Z" fill="#e2462a"/>
+</g>
+<path d="M17 41C15 31 20 23 28 20C30 29 26 37 17 41Z" fill="#fff"/>
+<path d="M18.5 39.5C21 33 24 28 27.5 22" fill="none" stroke="#2f7d45" stroke-width="1.6" stroke-linecap="round"/>
+</svg><h1>Mój talerz</h1></div>
 <p>Policz swoje makro, wyklucz alergeny i to, czego nie lubisz, a potem ułóż dzień z pięciu posiłków – także z tego, co akurat masz pod ręką.</p>
 <nav role="tablist" id="tabs">
 <button role="tab" data-tab="profil">Profil i makro</button>
