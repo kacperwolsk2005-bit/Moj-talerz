@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mój talerz – planer diety</title>
+<meta name="claude:search" content="Planer diety po polsku: kalkulator kalorii i makroskładników na podstawie płci, wieku, wagi, wzrostu i aktywności, z filtrem alergenów, diet i nielubianych produktów. Układa jadłospis na pięć posiłków, dobiera przepisy z tego, co jest w lodówce, ma szybkie dania do 30 minut, opcje do pudełka bez podgrzewania i listę zakupów. Zielono-pomidorowy wygląd z kartami przepisów i wykresem makro.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f130e);--ink:light-dark(#1a1f17,#eef1e9);--mut:light-dark(#566051,#a9b3a2);--g:light-dark(#1f5a36,#86d49d);--gf:#1f5a36;--t:light-dark(#c9381b,#ff7b5e);--y:light-dark(#e9b528,#e3b737);--cb:light-dark(#5f9e4a,#7cc062);--c:light-dark(#f2f5ee,#182016);--l:light-dark(#d9e0d2,#2b3527)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.08;margin:0 0 .4em;font-weight:700}
+h2{font-size:clamp(28px,4vw,38px)}h3{font-size:19px}
+.w{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+button,select,input{font:inherit;font-size:16px;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--t);outline-offset:2px}
+.mut{color:var(--mut)}.sm{font-size:14px}a{color:var(--g)}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--gf);color:#fff}
+header .w{padding-top:26px}
+header h1{font-size:clamp(36px,6vw,52px);margin:0}
+header p{margin:.35em 0 18px;color:#d6ead8;max-width:62ch}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav button{flex:none;background:none;border:0;color:#d6ead8;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:600;min-height:46px}
+nav button:hover{color:#fff}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+</style>
+<header><div class="w">
+<h1>Mój talerz</h1>
+<p>Policz swoje makro, wyklucz alergeny i to, czego nie lubisz, a potem ułóż dzień z pięciu posiłków – także z tego, co akurat masz pod ręką.</p>
+<nav role="tablist" id="tabs">
+<button role="tab" data-tab="profil">Profil i makro</button>
+<button role="tab" data-tab="plan">Plan dnia</button>
+<button role="tab" data-tab="lodowka">Z tego, co mam</button>
+<button role="tab" data-tab="przepisy">Przepisy</button>
+<button role="tab" data-tab="wiedza">Sugestie i badania</button>
+</nav></div></header>
+
+<style>
+main{padding:28px 0 48px}
+.card{background:var(--c);border-radius:18px;padding:clamp(16px,2.5vw,24px)}
+.g2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.g2{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:901px){.stick{position:sticky;top:16px}}
+.f{display:grid;gap:5px;font-weight:600;font-size:14px}
+input[type=number],input[type=text],select{min-height:46px;border:1px solid var(--l);border-radius:10px;padding:8px 12px;background:var(--bg);width:100%}
+.r3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.r2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.blk{margin-top:18px}.blk>b{display:block;font-size:14px;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--l);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:42px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--g);color:var(--bg);border-color:var(--g)}
+.chip.bad[aria-pressed=true]{background:var(--t);border-color:var(--t);color:#fff}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.sample{font-size:13px;color:var(--mut);margin:0 0 12px}
+</style>
+<main><div class="w">
+
+<section class="view" id="v-profil">
+<div class="g2">
+<div>
+<div class="card">
+<h2>Twoje dane</h2>
+<p class="sample" id="sampleNote">Przykładowe dane – wpisz swoje, apka zapamięta je w tej przeglądarce.</p>
+<div class="blk" style="margin-top:0"><b>Płeć</b><div class="chips"><button class="chip" data-k="sex" data-v="m">Mężczyzna</button><button class="chip" data-k="sex" data-v="k">Kobieta</button></div></div>
+<div class="r3 blk">
+<label class="f">Wiek<input type="number" inputmode="numeric" data-n="age" min="18" max="100"></label>
+<label class="f">Waga (kg)<input type="number" inputmode="decimal" data-n="w" min="35" max="250" step="0.1"></label>
+<label class="f">Wzrost (cm)<input type="number" inputmode="numeric" data-n="h" min="130" max="230"></label>
+</div>
+<div class="r2 blk">
+<label class="f">Aktywność<select data-s="pal">
+<option value="1.4">Siedzący tryb, mało ruchu</option>
+<option value="1.6">Umiarkowana – spacery, trochę ruchu</option>
+<option value="1.75">Aktywny – trening 3–5× w tygodniu</option>
+<option value="1.9">Bardzo aktywny – praca fizyczna lub sport codziennie</option>
+</select></label>
+<label class="f">Cel<select data-s="goal">
+<option value="cut">Schudnąć</option>
+<option value="keep">Utrzymać wagę</option>
+<option value="gain">Przybrać (mięśnie)</option>
+</select></label>
+</div>
+<div class="blk"><div class="chips"><button class="chip" data-b="str">Trenuję siłowo</button></div></div>
+</div>
+
+<div class="card blk">
+<h2>Co jem, a czego nie</h2>
+<div class="blk" style="margin-top:0"><b>Dieta</b><div class="chips" id="dietChips"></div></div>
+<div class="blk"><b>Alergie i nietolerancje</b><div class="chips" id="algChips"></div>
+<p class="hint">Filtr działa na przepisy w apce. Zawsze czytaj etykiety – np. owies bywa zanieczyszczony glutenem.</p></div>
+<div class="blk"><b>Nie lubię</b>
+<select id="disSel" aria-label="Dodaj produkt, którego nie lubisz"></select>
+<div class="chips" id="disChips" style="margin-top:8px"></div></div>
+<div class="blk"><b>Posiłki w ciągu dnia</b><div class="chips" id="mealChips"></div></div>
+<div class="blk"><b>Które jem poza domem (do pudełka)?</b><div class="chips" id="awayChips"></div></div>
+<div class="blk"><b>Czy masz gdzie podgrzać posiłek poza domem?</b><div class="chips"><button class="chip" data-k="heat" data-v="1">Tak, jest mikrofala</button><button class="chip" data-k="heat" data-v="0">Nie – tylko na zimno</button></div></div>
+<div class="blk"><b>Ile masz czasu na gotowanie?</b><div class="chips" id="timeChips"></div></div>
+<div class="blk"><div class="chips"><button class="chip" data-b="fri">Piątki bez mięsa</button></div></div>
+</div>
+</div>
+
+<style>
+.big{font-family:Fraunces,Georgia,serif;font-size:clamp(46px,7vw,64px);line-height:1;color:var(--g)}
+.big small{font:600 16px Inter,sans-serif;color:var(--mut);margin-left:6px}
+.dn{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;align-items:center;margin:18px 0}
+@media(max-width:420px){.dn{grid-template-columns:110px minmax(0,1fr)}}
+.dn svg{width:100%;height:auto;transform:rotate(-90deg)}
+.lg{display:grid;gap:8px}
+.lg div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--l);padding-bottom:6px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:8px;vertical-align:-1px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--l)}th{font-size:13px;color:var(--mut);font-weight:600}
+td:last-child{text-align:right;font-weight:600;white-space:nowrap}
+.ms{display:grid;gap:6px;margin-top:8px}
+.ms .row{display:grid;grid-template-columns:8.5em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bar{height:12px;border-radius:6px;background:var(--l);overflow:hidden}.bar i{display:block;height:100%;background:var(--g);border-radius:6px}
+.warn{background:light-dark(#fff1ec,#3a1a12);border-left:4px solid var(--t);padding:10px 14px;border-radius:8px;font-size:15px;margin-top:14px}
+</style>
+<div class="card stick" id="res">
+<h2>Twoje zapotrzebowanie</h2>
+<div class="big"><span id="kcal"></span><small>kcal dziennie</small></div>
+<p class="sm mut" id="kcalNote"></p>
+<div class="dn"><svg viewBox="0 0 42 42" id="donut" aria-label="Udział makroskładników w energii"></svg><div class="lg" id="legend"></div></div>
+<table><thead><tr><th>Dzienny cel</th><th style="text-align:right">Ilość</th></tr></thead><tbody id="tgt"></tbody></table>
+<h3 class="blk">Podział na posiłki</h3>
+<div class="ms" id="split"></div>
+<div id="warnBox"></div>
+<button class="chip blk" style="background:var(--t);color:#fff;border-color:var(--t);font-weight:600" data-go="plan">Ułóż plan na dziś →</button>
+</div>
+</div>
+</section>
+
+<style>
+.tb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
+.btn{background:var(--g);color:var(--bg);border:0;border-radius:999px;padding:10px 18px;min-height:44px;font-weight:600}
+.btn.o{background:none;color:var(--g);border:1.5px solid var(--g)}
+.btn.t{background:var(--t);color:#fff}
+.tot{display:grid;gap:8px}
+.tot .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 8.5em;gap:10px;align-items:center;font-size:14px}
+.tot .row span:last-child{text-align:right;font-weight:600}
+.bar.o i{background:var(--t)}
+.meals{display:grid;gap:16px}
+.mh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.mh h3{margin:0;font-size:22px}.mh span{font-size:14px;color:var(--mut)}
+.rc{background:var(--bg);border:1px solid var(--l);border-radius:14px;padding:16px}
+.rh{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.rh h3{margin:0 0 4px}
+.meta{margin:0;font-size:14px;color:var(--mut)}
+.mac{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 4px;font-size:14px}
+.mac b{color:var(--g)}
+.al{font-size:13px;margin:6px 0 0;color:var(--t);font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:12.5px;padding:3px 9px;border-radius:999px;background:var(--c);color:var(--mut)}
+details{margin-top:10px}summary{cursor:pointer;font-weight:600;color:var(--g);min-height:32px}
+details ul,details ol{padding-left:1.3em;margin:8px 0}details li{margin:2px 0}
+.tip{font-size:14px;background:var(--c);border-radius:8px;padding:8px 12px}
+.sw{flex:none;background:none;border:1px solid var(--l);border-radius:999px;padding:8px 12px;min-height:40px;font-size:14px}
+.shop{white-space:pre-wrap;font-size:15px;line-height:1.7;margin:8px 0 12px}
+.empty{padding:16px;border:1.5px dashed var(--l);border-radius:14px;color:var(--mut)}
+</style>
+<section class="view" id="v-plan" hidden>
+<div class="tb">
+<button class="btn" id="newPlan">Ułóż nowy plan</button>
+<button class="chip" data-b="nm">Dziś bez mięsa</button>
+<span class="sm mut" id="planNote"></span>
+</div>
+<div class="g2">
+<div class="meals" id="meals"></div>
+<div class="stick">
+<div class="card"><h3>Suma dnia vs cel</h3><div class="tot" id="tot"></div>
+<p class="hint">Porcje są skalowane do Twojego celu kalorycznego. Wartości odżywcze są orientacyjne.</p></div>
+<div class="card blk"><h3>Lista zakupów na ten dzień</h3><div class="shop" id="shop"></div>
+<button class="btn o" id="copyShop">Kopiuj listę</button> <span class="sm mut" id="copyMsg"></span>
+<p class="hint">Pomija sól, pieprz, przyprawy i olej – zakładam, że masz je w kuchni.</p></div>
+</div>
+</div>
+</section>
+
+<style>
+.cat{margin-bottom:14px}.cat b{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
+.ai{border:2px solid var(--y);border-radius:14px;padding:16px;background:var(--bg)}
+.ai h3{margin:0 0 4px}
+#aiOut .rc{margin-top:12px}
+</style>
+<section class="view" id="v-lodowka" hidden>
+<div class="g2">
+<div class="card">
+<h2>Co masz pod ręką?</h2>
+<p class="sm mut" style="margin-top:0">Zaznacz produkty z lodówki i szafki. Sól, pieprz, przyprawy i olej zakładam z góry.</p>
+<div class="r2" style="margin-bottom:14px">
+<label class="f">Na jaki posiłek?<select id="fMeal"></select></label>
+<label class="f">Coś spoza listy<input type="text" id="extra" placeholder="np. cukinia, kasza bulgur"></label>
+</div>
+<div id="haveChips"></div>
+<button class="btn o" id="clearHave">Wyczyść zaznaczenie</button>
+</div>
+<div class="stick">
+<div class="ai" id="aiBox" hidden>
+<h3>Wymyśl nowy przepis z tych produktów</h3>
+<p class="sm mut" style="margin:0 0 10px">Claude ułoży danie z zaznaczonych produktów, z Twoimi alergiami, czasem i celem kalorycznym.</p>
+<button class="btn t" id="aiBtn">Wymyśl przepis</button> <span class="sm mut" id="aiMsg" aria-live="polite"></span>
+<div id="aiOut"></div>
+</div>
+<h3 class="blk">Pasujące przepisy z bazy</h3>
+<div class="meals" id="fridge"></div>
+</div>
+</div>
+</section>
+
+<style>
+.flt{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+@media(max-width:700px){.flt{grid-template-columns:minmax(0,1fr)}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+</style>
+<section class="view" id="v-przepisy" hidden>
+<h2>Przepisy</h2>
+<div class="flt">
+<input type="text" id="q" placeholder="Szukaj: kurczak, owsianka, soczewica…" aria-label="Szukaj przepisu">
+<select id="qMeal" aria-label="Posiłek"></select>
+<select id="qTime" aria-label="Czas"><option value="99">Dowolny czas</option><option value="10">do 10 min</option><option value="15">do 15 min</option><option value="20">do 20 min</option><option value="30">do 30 min</option></select>
+</div>
+<div class="chips" style="margin-bottom:16px"><button class="chip" id="qMine" aria-pressed="true">Tylko pasujące do mnie</button><button class="chip" id="qBox" aria-pressed="false">Do pudełka na zimno</button></div>
+<p class="sm mut" id="qCount"></p>
+<div class="grid" id="list"></div>
+</section>
+
+<style>
+.ev{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:14px;margin-top:14px}
+.ev article{border-top:5px solid var(--g);background:var(--c);border-radius:4px 4px 14px 14px;padding:16px}
+.ev article:nth-child(3n+2){border-color:var(--t)}.ev article:nth-child(3n){border-color:var(--y)}
+.ev h3{margin-bottom:6px}.ev p{margin:0 0 8px}.src{font-size:13px}
+.pers{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.pers li{background:var(--bg);border-radius:12px;padding:12px 14px;border-left:4px solid var(--g)}
+.busy{columns:2 320px;column-gap:28px;padding-left:1.2em}.busy li{margin-bottom:8px;break-inside:avoid}
+</style>
+<section class="view" id="v-wiedza" hidden>
+<div class="card"><h2>Sugestie dla Ciebie</h2><ul class="pers" id="pers"></ul></div>
+
+<h2 class="blk" style="margin-top:32px">Co mówią aktualne badania</h2>
+<div class="ev">
+<article><h3>Pół talerza to warzywa i owoce</h3><p>Polski Talerz Zdrowego Żywienia (NIZP PZH): połowa to warzywa i owoce (z przewagą warzyw), ćwierć pełne ziarna, ćwierć źródła białka. Do picia głównie woda.</p><p class="src"><a href="https://ncez.pzh.gov.pl/abc-zywienia/talerz-zdrowego-zywienia/">NCEZ – Talerz Zdrowego Żywienia</a></p></article>
+<article><h3>Błonnik: celuj w 25–30 g</h3><p>Metaanaliza w Lancet zlecona przez WHO: największy spadek ryzyka chorób serca, udaru, cukrzycy typu 2 i raka jelita grubego przy 25–29 g błonnika dziennie, a więcej może dawać dodatkową korzyść. Polskie normy: min. 25 g.</p><p class="src"><a href="https://pubmed.ncbi.nlm.nih.gov/30638909/">Reynolds i in., Lancet 2019</a></p></article>
+<article><h3>Mniej żywności ultraprzetworzonej</h3><p>Przegląd parasolowy w BMJ powiązał wysokie spożycie produktów ultraprzetworzonych z 32 niekorzystnymi wynikami zdrowotnymi. Seria Lancet z listopada 2025 uznała wypieranie tradycyjnej diety przez takie produkty za kluczowy czynnik chorób przewlekłych. To głównie badania obserwacyjne, ale kierunek jest spójny: krótki skład, gotowanie z podstawowych produktów.</p><p class="src"><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10899807">Lane i in., BMJ 2024</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/41270766/">Monteiro i in., Lancet 2025</a></p></article>
+<article><h3>Białko: więcej niż minimum, bez przesady</h3><p>EFSA podaje 0,83 g/kg dla zdrowych dorosłych, polskie normy ok. 0,9 g/kg. Osobom aktywnym zwykle zaleca się 1,4–2 g/kg. Rozłóż je na posiłki – 25–30 g w głównych posiłkach poprawia sytość.</p><p class="src"><a href="https://www.national-geographic.pl/nauka/bialko-opanowalo-sklepowe-polki-czy-naprawde-potrzebujemy-go-az-tyle/">National Geographic – przegląd zaleceń</a> · <a href="https://pacjent.gov.pl/aktualnosc/bialko-dlaczego-jest-wazne">pacjent.gov.pl</a></p></article>
+<article><h3>Tłuszcz: liczy się jakość</h3><p>Tłuszcz to 20–35% energii, a nasycone – poniżej 10%. Stawiaj na olej rzepakowy, oliwę, orzechy, nasiona i ryby morskie dwa razy w tygodniu; ogranicz smalec, masło i tłuste wędliny.</p><p class="src"><a href="https://ncez.pzh.gov.pl/abc-zywienia/zasady-zdrowego-zywienia/normy-zywieniowe-2024/">Normy żywienia dla populacji Polski 2024</a></p></article>
+<article><h3>Cukier i sól pod kontrolą</h3><p>Cukry dodane to najwyżej 10% energii, a im mniej, tym lepiej. Soli do 5 g dziennie – pierwszy krok NCEZ to po prostu odstawić solniczkę ze stołu.</p><p class="src"><a href="https://ncez.pzh.gov.pl/wp-content/uploads/2021/03/Talerz-Zdrowego-Zywienia-Zalecenia-1.pdf">NCEZ – W 3 krokach do zdrowia</a></p></article>
+<article><h3>Strączki kilka razy w tygodniu</h3><p>Soczewica, ciecierzyca i fasola to tanie białko razem z dużą dawką błonnika. Z puszki są gotowe w minutę – wystarczy je przepłukać.</p><p class="src"><a href="https://ncez.pzh.gov.pl/abc-zywienia/talerz-zdrowego-zywienia/">NCEZ</a></p></article>
+<article><h3>Ruch jest częścią diety</h3><p>Zalecenia zdrowego żywienia obejmują też aktywność: co najmniej 30 minut dziennie, a docelowo ok. 10 000 kroków.</p><p class="src"><a href="https://ncez.pzh.gov.pl/wp-content/uploads/2021/03/Talerz-Zdrowego-Zywienia-Zalecenia-1.pdf">NCEZ</a></p></article>
+</div>
+
+<div class="card blk" style="margin-top:28px">
+<h2>Dla zabieganych</h2>
+<ul class="busy">
+<li><b>Godzina w niedzielę</b> wystarcza na 3 dni: ugotuj garnek kaszy lub ryżu, upiecz blachę kurczaka albo tofu i blachę warzyw, ugotuj 6 jajek.</li>
+<li><b>Mrożonki to nie oszustwo.</b> Mrożone warzywa i owoce są wartościowe i się nie marnują – trzymaj mieszankę warzyw i owoce leśne.</li>
+<li><b>Bez mikrofali?</b> Termos obiadowy: zupa, curry albo chili nalane rano na gorąco są ciepłe w porze obiadu.</li>
+<li><b>Sałatka w słoiku:</b> sos na dno, potem twarde warzywa i kasza, liście na samą górę – nie rozmięknie do obiadu.</li>
+<li><b>Baza w szafce:</b> płatki owsiane, kasza, makaron pełnoziarnisty, ciecierzyca i fasola z puszki, tuńczyk, passata, orzechy.</li>
+<li><b>Gotuj podwójnie.</b> Obiad z wczoraj to dzisiejszy wrap albo kolacja.</li>
+<li><b>Jedz regularnie</b>, co 3–4 godziny, i bez pośpiechu – sytość przychodzi z opóźnieniem.</li>
+<li><b>Przekąska w torbie</b>: garść orzechów i owoc ratują przed batonem z automatu.</li>
+</ul>
+</div>
+<p class="hint blk">Apka liczy orientacyjnie (wzór Mifflina-St Jeora i normy dla zdrowych dorosłych). Nie zastępuje dietetyka ani lekarza – szczególnie w ciąży, przy chorobach (np. cukrzyca, choroby nerek), zaburzeniach odżywiania i poniżej 18 lat. Bezpłatna konsultacja: <a href="https://diety.nfz.gov.pl/">Centrum Dietetyczne Online NFZ</a>.</p>
+</section>
+
+</div></main>
+
+<script>
+{
+/* ---------- dane ---------- */
+const MEALS={s:'Śniadanie',ii:'II śniadanie',ob:'Obiad',pod:'Podwieczorek',k:'Kolacja'};
+const SPLIT={s:.25,ii:.1,ob:.35,pod:.1,k:.2};
+const ALG=['gluten','mleko','laktoza','jaja','ryby','skorupiaki','orzechy','orzeszki ziemne','soja','sezam','seler','gorczyca','siarczyny','łubin','mięczaki'];
+const DIETS={all:'Wszystkożerna',pesko:'Bez mięsa (ryby OK)',vege:'Wegetariańska',vegan:'Wegańska'};
+const BOX={z:'dobre na zimno, do pudełka',p:'do podgrzania',n:'najlepsze na świeżo'};
+const TIMES=[10,15,20,30];
+// a: alergeny, t: tagi diety, c: kategoria, st: podstawowe (zakładamy, że są)
+const I={};
+const add=(c,list)=>list.forEach(x=>{const [n,a,t]=x;I[n]={c,a:a||[],t:t||[]}});
+add('Zboża i ziemniaki',[['płatki owsiane',['gluten']],['chleb żytni pełnoziarnisty',['gluten']],['tortilla pełnoziarnista',['gluten']],['makaron pełnoziarnisty',['gluten']],['kuskus',['gluten']],['kasza jęczmienna',['gluten']],['kasza gryczana'],['kasza jaglana'],['ryż'],['ziemniaki']]);
+add('Nabiał i jaja',[['jajka',['jaja'],['egg']],['mleko',['mleko','laktoza'],['dairy']],['kefir',['mleko','laktoza'],['dairy']],['jogurt naturalny',['mleko','laktoza'],['dairy']],['skyr',['mleko','laktoza'],['dairy']],['twaróg półtłusty',['mleko','laktoza'],['dairy']],['ser żółty',['mleko'],['dairy']],['feta',['mleko'],['dairy']]]);
+add('Mięso i ryby',[['pierś z kurczaka',0,['meat']],['filet z indyka',0,['meat']],['wołowina mielona chuda',0,['meat']],['łosoś',['ryby'],['fish']],['dorsz',['ryby'],['fish']],['tuńczyk w sosie własnym',['ryby'],['fish']],['makrela wędzona',['ryby'],['fish']],['filety śledziowe',['ryby'],['fish']]]);
+add('Strączki i tofu',[['tofu',['soja']],['ciecierzyca z puszki'],['fasola czerwona z puszki'],['soczewica czerwona'],['hummus',['sezam']]]);
+add('Warzywa',[['pomidory'],['ogórek'],['ogórek kiszony'],['papryka'],['cebula'],['czosnek'],['marchew'],['brokuł'],['szpinak'],['pieczarki'],['rzodkiewki'],['sałata'],['awokado'],['fasolka szparagowa mrożona'],['mieszanka warzyw mrożonych'],['kukurydza z puszki'],['passata pomidorowa'],['zioła (natka, szczypiorek)']]);
+add('Owoce',[['banan'],['jabłko'],['pomarańcza'],['owoce leśne mrożone'],['cytryna']]);
+add('Orzechy i nasiona',[['orzechy włoskie',['orzechy']],['migdały',['orzechy']],['masło orzechowe',['orzeszki ziemne']],['nasiona chia'],['siemię lniane'],['pestki dyni']]);
+add('Inne',[['mleko kokosowe'],['kakao'],['miód',0,['honey']],['sos sojowy',['soja','gluten']],['musztarda',['gorczyca']]]);
+add('Podstawowe',[['oliwa z oliwek'],['olej rzepakowy'],['przyprawy']]);
+for(const n of ['oliwa z oliwek','olej rzepakowy','przyprawy'])I[n].st=1;
+
+// przepisy: n nazwa, m posiłki, t min, b pudełko, k p f c fb (na porcję), i [składnik, ilość, jednostka], s kroki
+const R=[
+{n:'Owsianka z jabłkiem, cynamonem i orzechami',m:['s'],t:10,b:'p',k:470,p:17,f:17,c:62,fb:8,i:[['płatki owsiane',60,'g'],['mleko',250,'ml'],['jabłko',1,'szt'],['orzechy włoskie',15,'g'],['przyprawy',null]],s:['Zagotuj mleko, wsyp płatki i gotuj 3–4 min, mieszając.','Dodaj pokrojone jabłko i cynamon, gotuj jeszcze minutę.','Posyp posiekanymi orzechami.'],tip:'Wersja wegańska: napój sojowy zamiast mleka.'},
+{n:'Owsianka nocna z jogurtem, chia i owocami',m:['s','ii'],t:5,b:'z',k:430,p:22,f:12,c:58,fb:11,i:[['płatki owsiane',50,'g'],['jogurt naturalny',150,'g'],['mleko',100,'ml'],['nasiona chia',10,'g'],['owoce leśne mrożone',100,'g']],s:['Wieczorem wymieszaj w słoiku płatki, chia, jogurt i mleko.','Na wierzch wyłóż mrożone owoce – do rana się rozmrożą.','Rano zakręć słoik i weź ze sobą.'],tip:'5 minut wieczorem, zero rano.'},
+{n:'Jajecznica z pomidorem i pieczywem żytnim',m:['s','k'],t:10,b:'n',k:470,p:25,f:22,c:40,fb:7,i:[['jajka',3,'szt'],['cebula',.5,'szt'],['pomidory',1,'szt'],['chleb żytni pełnoziarnisty',2,'kromka'],['olej rzepakowy',5,'g'],['zioła (natka, szczypiorek)',null]],s:['Zeszklij cebulę na oleju.','Wbij jajka i mieszaj na małym ogniu do ścięcia.','Podawaj z pomidorem, szczypiorkiem i pieczywem.']},
+{n:'Kanapki z twarożkiem, rzodkiewką i ogórkiem',m:['s','ii','k'],t:10,b:'z',k:410,p:32,f:9,c:47,fb:7,i:[['chleb żytni pełnoziarnisty',2,'kromka'],['twaróg półtłusty',150,'g'],['jogurt naturalny',40,'g'],['rzodkiewki',5,'szt'],['ogórek',.5,'szt'],['zioła (natka, szczypiorek)',null]],s:['Rozgnieć twaróg z jogurtem, solą i pieprzem.','Dodaj szczypiorek i pokrojone rzodkiewki.','Nałóż na pieczywo i obłóż ogórkiem.']},
+{n:'Tosty z awokado i jajkiem',m:['s','k'],t:12,b:'n',k:490,p:20,f:27,c:40,fb:11,i:[['chleb żytni pełnoziarnisty',2,'kromka'],['awokado',.5,'szt'],['jajka',2,'szt'],['pomidory',1,'szt'],['cytryna',.25,'szt']],s:['Ugotuj jajka (7 min) albo usmaż sadzone.','Rozgnieć awokado z sokiem z cytryny, solą i pieprzem.','Posmaruj podpieczone pieczywo, połóż jajko i plastry pomidora.']},
+{n:'Szakszuka',m:['s','k'],t:20,b:'n',k:420,p:24,f:20,c:34,fb:8,i:[['jajka',3,'szt'],['passata pomidorowa',300,'g'],['papryka',1,'szt'],['cebula',.5,'szt'],['czosnek',1,'ząbek'],['oliwa z oliwek',10,'g'],['chleb żytni pełnoziarnisty',1,'kromka'],['przyprawy',null]],s:['Podsmaż cebulę, czosnek i paprykę na oliwie (5 min).','Wlej passatę, dopraw papryką słodką i kuminem, gotuj 5 min.','Zrób dołki, wbij jajka, przykryj i gotuj 5–6 min.','Podawaj z pieczywem.']},
+{n:'Placki owsiano-bananowe z jogurtem',m:['s','ii','pod'],t:20,b:'z',k:480,p:22,f:14,c:66,fb:7,i:[['płatki owsiane',50,'g'],['banan',1,'szt'],['jajka',2,'szt'],['jogurt naturalny',100,'g'],['owoce leśne mrożone',80,'g'],['olej rzepakowy',5,'g']],s:['Rozgnieć banana i wymieszaj z jajkami i płatkami.','Smaż małe placki na lekko natłuszczonej patelni, ok. 2 min z każdej strony.','Podawaj z jogurtem i owocami.'],tip:'Smakują też na zimno – dobre do pudełka.'},
+{n:'Jaglanka kakaowa z bananem',m:['s','ii'],t:20,b:'p',k:520,p:18,f:15,c:80,fb:7,i:[['kasza jaglana',60,'g'],['mleko',250,'ml'],['kakao',10,'g'],['banan',1,'szt'],['masło orzechowe',10,'g']],s:['Przepłucz kaszę gorącą wodą.','Gotuj w mleku ok. 15 min, aż wchłonie płyn.','Wmieszaj kakao, podawaj z bananem i masłem orzechowym.']},
+{n:'Tofucznica ze szpinakiem',m:['s','k'],t:15,b:'n',k:430,p:26,f:19,c:38,fb:8,i:[['tofu',180,'g'],['papryka',.5,'szt'],['szpinak',50,'g'],['cebula',.5,'szt'],['olej rzepakowy',10,'g'],['chleb żytni pełnoziarnisty',2,'kromka'],['przyprawy',null]],s:['Podsmaż cebulę i paprykę na oleju.','Pokrusz tofu widelcem, dodaj z kurkumą, solą i pieprzem, smaż 4 min.','Wmieszaj szpinak, podawaj z pieczywem.']},
+{n:'Skyr z owocami, płatkami i migdałami',m:['s','ii','pod'],t:3,b:'z',k:380,p:30,f:10,c:42,fb:6,i:[['skyr',200,'g'],['płatki owsiane',30,'g'],['owoce leśne mrożone',100,'g'],['migdały',15,'g']],s:['Wyłóż skyr do miski lub pudełka.','Posyp płatkami, owocami i posiekanymi migdałami.']},
+{n:'Hummus z warzywami do maczania',m:['ii','pod'],t:5,b:'z',k:250,p:8,f:14,c:22,fb:8,i:[['hummus',80,'g'],['marchew',1,'szt'],['papryka',.5,'szt'],['ogórek',.5,'szt']],s:['Pokrój warzywa w słupki.','Hummus przełóż do małego pojemnika – gotowe do zabrania.']},
+{n:'Jabłko z masłem orzechowym',m:['ii','pod'],t:2,b:'z',k:210,p:6,f:10,c:26,fb:5,i:[['jabłko',1,'szt'],['masło orzechowe',20,'g']],s:['Pokrój jabłko w ósemki i maczaj w maśle orzechowym.'],tip:'Wybieraj masło orzechowe bez cukru i oleju palmowego.'},
+{n:'Koktajl kefirowy z bananem i szpinakiem',m:['ii','pod'],t:5,b:'z',k:290,p:13,f:8,c:42,fb:6,i:[['kefir',250,'ml'],['banan',1,'szt'],['szpinak',30,'g'],['siemię lniane',10,'g']],s:['Zmiksuj wszystko blenderem.','Przelej do butelki i wypij w ciągu kilku godzin.']},
+{n:'Wrap z kurczakiem i hummusem',m:['ii','ob','k'],t:10,b:'z',k:400,p:30,f:12,c:40,fb:7,i:[['tortilla pełnoziarnista',1,'szt'],['pierś z kurczaka',80,'g'],['hummus',30,'g'],['sałata',1,'garść'],['pomidory',.5,'szt']],s:['Posmaruj tortillę hummusem.','Ułóż sałatę, pomidor i pokrojonego upieczonego kurczaka.','Zwiń ciasno i owiń papierem.'],tip:'Kurczaka upiecz na zapas przy obiedzie.'},
+{n:'Sałatka z ciecierzycą i fetą',m:['ii','ob','k'],t:10,b:'z',k:420,p:18,f:20,c:38,fb:11,i:[['ciecierzyca z puszki',120,'g'],['feta',50,'g'],['ogórek',.5,'szt'],['pomidory',1,'szt'],['papryka',.5,'szt'],['oliwa z oliwek',10,'g'],['cytryna',.25,'szt']],s:['Odcedź i przepłucz ciecierzycę.','Pokrój warzywa i fetę w kostkę.','Wymieszaj z oliwą, sokiem z cytryny i oregano.'],tip:'Trzyma się 2 dni w lodówce.'},
+{n:'Migdały i pomarańcza',m:['ii','pod'],t:1,b:'z',k:250,p:7,f:15,c:22,fb:6,i:[['migdały',30,'g'],['pomarańcza',1,'szt']],s:['Odmierz garść migdałów i weź owoc – najprostsza przekąska do torby.']},
+{n:'Twarożek z owocami i pestkami dyni',m:['ii','pod'],t:3,b:'z',k:260,p:26,f:7,c:22,fb:3,i:[['twaróg półtłusty',150,'g'],['owoce leśne mrożone',80,'g'],['miód',5,'g'],['pestki dyni',10,'g']],s:['Rozgnieć twaróg z odrobiną wody lub mleka.','Dodaj owoce, łyżeczkę miodu i pestki.']},
+{n:'Jajka na twardo z warzywami',m:['ii','pod','k'],t:12,b:'z',k:280,p:17,f:12,c:24,fb:5,i:[['jajka',2,'szt'],['chleb żytni pełnoziarnisty',1,'kromka'],['ogórek',.5,'szt'],['papryka',.5,'szt']],s:['Gotuj jajka 9–10 min, przelej zimną wodą.','Pokrój warzywa w słupki i weź kromkę pieczywa.']},
+{n:'Muffinki jajeczne z warzywami',m:['s','ii','k'],t:25,b:'z',k:295,p:23,f:21,c:5,fb:2,i:[['jajka',3,'szt'],['papryka',.5,'szt'],['szpinak',30,'g'],['ser żółty',20,'g']],s:['Rozgrzej piekarnik do 190°C.','Roztrzep jajka, dodaj pokrojone warzywa i starty ser, dopraw.','Rozlej do foremek na muffiny i piecz 18–20 min.'],tip:'Upiecz od razu 3 porcje – trzymają się 3 dni w lodówce.'},
+{n:'Kurczak z kaszą gryczaną i brokułem',m:['ob'],t:25,b:'p',k:600,p:50,f:15,c:60,fb:10,i:[['pierś z kurczaka',150,'g'],['kasza gryczana',70,'g'],['brokuł',250,'g'],['oliwa z oliwek',10,'g'],['czosnek',1,'ząbek'],['przyprawy',null]],s:['Ugotuj kaszę (ok. 15 min).','Kurczaka pokrój, dopraw i usmaż na oliwie z czosnkiem (8–10 min).','Brokuł ugotuj na parze 5 min.'],tip:'Zrób 3 porcje do pudełek – starczy na 3 dni.'},
+{n:'Łosoś z ziemniakami i surówką z marchewki',m:['ob'],t:30,b:'p',k:650,p:36,f:27,c:62,fb:9,i:[['łosoś',150,'g'],['ziemniaki',300,'g'],['marchew',2,'szt'],['jabłko',.5,'szt'],['cytryna',.25,'szt'],['olej rzepakowy',5,'g']],s:['Ugotuj ziemniaki (ok. 20 min).','Łososia dopraw i piecz 15 min w 200°C.','Zetrzyj marchew i jabłko, skrop cytryną i olejem.']},
+{n:'Curry z ciecierzycą i szpinakiem',m:['ob'],t:25,b:'p',k:620,p:20,f:18,c:92,fb:15,i:[['ciecierzyca z puszki',150,'g'],['passata pomidorowa',200,'g'],['mleko kokosowe',80,'ml'],['szpinak',60,'g'],['cebula',.5,'szt'],['czosnek',1,'ząbek'],['ryż',60,'g'],['olej rzepakowy',5,'g'],['przyprawy',null]],s:['Nastaw ryż.','Podsmaż cebulę i czosnek, dodaj 2 łyżeczki curry.','Wlej passatę i mleko kokosowe, dodaj ciecierzycę, duś 10 min.','Na koniec wmieszaj szpinak.'],tip:'Odgrzewane smakuje jeszcze lepiej.'},
+{n:'Zupa z czerwonej soczewicy',m:['ob','k'],t:30,b:'p',k:480,p:24,f:11,c:70,fb:14,i:[['soczewica czerwona',80,'g'],['marchew',1,'szt'],['cebula',.5,'szt'],['passata pomidorowa',150,'g'],['czosnek',1,'ząbek'],['olej rzepakowy',5,'g'],['chleb żytni pełnoziarnisty',1,'kromka'],['przyprawy',null]],s:['Podsmaż cebulę, czosnek i startą marchew.','Dodaj soczewicę, passatę, ok. 600 ml wody, kurkumę i kumin.','Gotuj 15–20 min; zmiksuj albo zostaw w kawałkach.'],tip:'Bez mikrofali: wlej rano gorącą do termosu obiadowego.'},
+{n:'Makaron z tuńczykiem i pomidorami',m:['ob'],t:20,b:'p',k:610,p:42,f:12,c:82,fb:11,i:[['makaron pełnoziarnisty',90,'g'],['tuńczyk w sosie własnym',120,'g'],['passata pomidorowa',200,'g'],['cebula',.5,'szt'],['czosnek',1,'ząbek'],['oliwa z oliwek',10,'g']],s:['Ugotuj makaron al dente.','Podsmaż cebulę z czosnkiem, dodaj passatę i oregano, gotuj 5 min.','Wmieszaj tuńczyka i makaron.']},
+{n:'Chili con carne z ryżem',m:['ob'],t:30,b:'p',k:650,p:42,f:16,c:78,fb:16,i:[['wołowina mielona chuda',120,'g'],['fasola czerwona z puszki',120,'g'],['kukurydza z puszki',50,'g'],['passata pomidorowa',200,'g'],['papryka',.5,'szt'],['cebula',.5,'szt'],['ryż',50,'g'],['olej rzepakowy',5,'g'],['przyprawy',null]],s:['Nastaw ryż.','Podsmaż cebulę i mięso, dodaj paprykę.','Dodaj passatę, fasolę, kukurydzę, chili i kumin; duś 15 min.'],tip:'Wersja bez mięsa: podwójna porcja fasoli.'},
+{n:'Indyk z warzywami z woka i ryżem',m:['ob'],t:20,b:'p',k:610,p:44,f:12,c:78,fb:7,i:[['filet z indyka',150,'g'],['mieszanka warzyw mrożonych',300,'g'],['sos sojowy',15,'ml'],['ryż',70,'g'],['olej rzepakowy',10,'g'],['czosnek',1,'ząbek']],s:['Nastaw ryż.','Indyka pokrój w paski i smaż na dużym ogniu 5 min.','Dodaj mrożone warzywa i czosnek, smaż 6–7 min.','Dopraw sosem sojowym.']},
+{n:'Kuskus z kurczakiem i warzywami',m:['ob','k'],t:20,b:'z',k:560,p:42,f:14,c:64,fb:6,i:[['kuskus',70,'g'],['pierś z kurczaka',130,'g'],['ogórek',.5,'szt'],['pomidory',1,'szt'],['papryka',.5,'szt'],['zioła (natka, szczypiorek)',null],['oliwa z oliwek',10,'g'],['cytryna',.5,'szt']],s:['Zalej kuskus wrzątkiem 1:1 i przykryj na 5 min.','Kurczaka usmaż lub upiecz i pokrój.','Wymieszaj z warzywami, natką, oliwą i cytryną.'],tip:'Smakuje na zimno – idealny obiad do pudełka.'},
+{n:'Makaron z pieczarkami i szpinakiem',m:['ob'],t:20,b:'p',k:570,p:26,f:15,c:80,fb:11,i:[['makaron pełnoziarnisty',90,'g'],['pieczarki',200,'g'],['szpinak',50,'g'],['jogurt naturalny',100,'g'],['ser żółty',15,'g'],['czosnek',1,'ząbek'],['olej rzepakowy',5,'g']],s:['Ugotuj makaron.','Podsmaż pieczarki z czosnkiem, dodaj szpinak.','Zdejmij z ognia, wmieszaj jogurt, makaron i starty ser.']},
+{n:'Dorsz pieczony z kaszą jęczmienną i fasolką',m:['ob'],t:25,b:'p',k:520,p:44,f:12,c:58,fb:11,i:[['dorsz',180,'g'],['kasza jęczmienna',70,'g'],['fasolka szparagowa mrożona',200,'g'],['olej rzepakowy',10,'g'],['cytryna',.25,'szt']],s:['Ugotuj kaszę.','Dorsza skrop cytryną, dopraw i piecz 15 min w 200°C.','Fasolkę ugotuj 6 min i polej odrobiną oleju.']},
+{n:'Tofu z brokułem i ryżem w sosie sojowym',m:['ob'],t:25,b:'p',k:620,p:30,f:20,c:82,fb:9,i:[['tofu',180,'g'],['brokuł',250,'g'],['ryż',70,'g'],['sos sojowy',15,'ml'],['czosnek',1,'ząbek'],['olej rzepakowy',10,'g']],s:['Nastaw ryż.','Tofu pokrój w kostkę, osusz i smaż na złoto (8 min).','Dodaj brokuł, czosnek i sos sojowy z 3 łyżkami wody, duś 5 min.']},
+{n:'Sałatka z wędzoną makrelą i ziemniakami',m:['ob','k'],t:20,b:'z',k:490,p:30,f:27,c:30,fb:4,i:[['makrela wędzona',100,'g'],['ziemniaki',200,'g'],['ogórek kiszony',1,'szt'],['jajka',1,'szt'],['jogurt naturalny',50,'g'],['musztarda',5,'g'],['rzodkiewki',4,'szt']],s:['Ugotuj ziemniaki i jajko.','Makrelę oczyść z ości i rozdrobnij.','Wymieszaj z pokrojonymi warzywami i sosem z jogurtu i musztardy.']},
+{n:'Kanapki z pastą z tuńczyka i jajka',m:['k','ii'],t:15,b:'z',k:430,p:36,f:11,c:42,fb:7,i:[['chleb żytni pełnoziarnisty',2,'kromka'],['tuńczyk w sosie własnym',80,'g'],['jajka',1,'szt'],['jogurt naturalny',30,'g'],['ogórek kiszony',1,'szt'],['zioła (natka, szczypiorek)',null]],s:['Ugotuj jajko na twardo.','Rozgnieć z tuńczykiem i jogurtem, dodaj posiekany ogórek i szczypiorek.','Nałóż na pieczywo.']},
+{n:'Krem z brokułów z pestkami dyni',m:['ob','k'],t:25,b:'p',k:360,p:16,f:11,c:48,fb:12,i:[['brokuł',400,'g'],['ziemniaki',150,'g'],['cebula',.5,'szt'],['olej rzepakowy',5,'g'],['pestki dyni',15,'g'],['chleb żytni pełnoziarnisty',1,'kromka']],s:['Podsmaż cebulę, dodaj brokuł, pokrojony ziemniak i 600 ml wody.','Gotuj 15 min, zmiksuj i dopraw.','Podawaj z pestkami i grzanką.']},
+{n:'Omlet ze szpinakiem i fetą',m:['k','s'],t:12,b:'n',k:420,p:28,f:24,c:22,fb:4,i:[['jajka',3,'szt'],['szpinak',50,'g'],['feta',30,'g'],['olej rzepakowy',5,'g'],['chleb żytni pełnoziarnisty',1,'kromka']],s:['Podsmaż szpinak na oleju.','Wlej roztrzepane jajka i posyp fetą.','Smaż pod przykryciem 4–5 min, podawaj z pieczywem.']},
+{n:'Quesadilla z fasolą i serem',m:['k','ob'],t:12,b:'n',k:490,p:22,f:15,c:60,fb:12,i:[['tortilla pełnoziarnista',1,'szt'],['fasola czerwona z puszki',100,'g'],['kukurydza z puszki',40,'g'],['ser żółty',40,'g'],['papryka',.5,'szt'],['przyprawy',null]],s:['Rozgnieć fasolę widelcem z kuminem.','Rozsmaruj na połowie tortilli, dodaj kukurydzę, paprykę i ser, złóż.','Podgrzej na suchej patelni po 2–3 min z każdej strony.']},
+{n:'Śledź w jogurcie z ziemniakami',m:['k','ob'],t:20,b:'z',k:450,p:24,f:22,c:38,fb:5,i:[['filety śledziowe',100,'g'],['jogurt naturalny',80,'g'],['cebula',.25,'szt'],['jabłko',.5,'szt'],['ziemniaki',200,'g']],s:['Ugotuj ziemniaki.','Śledzie pokrój i wymieszaj z jogurtem, cebulą i startym jabłkiem.','Podawaj z ziemniakami – mogą być zimne.'],tip:'Śledzie są słone – wybieraj odsolone i nie dosalaj.'}
+];
+R.forEach((r,i)=>{r.id='r'+i;r.al=[...new Set(r.i.flatMap(x=>I[x[0]].a))];r.tg=new Set(r.i.flatMap(x=>I[x[0]].t))});
+
+/* ---------- stan ---------- */
+const DEF={sex:'m',age:25,w:75,h:178,pal:'1.6',goal:'keep',str:false,diet:'all',alg:[],dis:[],meals:{s:1,ii:1,ob:1,pod:1,k:1},away:{ii:1,ob:1,pod:1},heat:'1',tmax:30,fri:false,nm:false,have:[],plan:null,touched:false};
+let S={...DEF};
+const KEY='mojTalerz.v1';
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v)S={...DEF,...v}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+
+/* ---------- obliczenia ---------- */
+function calc(){
+  const w=+S.w||70,h=+S.h||170,a=+S.age||30,pal=+S.pal;
+  const bmr=10*w+6.25*h-5*a+(S.sex==='m'?5:-161);
+  let kcal=bmr*pal*(S.goal==='cut'?.85:S.goal==='gain'?1.1:1);
+  kcal=Math.round(kcal/10)*10;
+  let gkg={'1.4':1.0,'1.6':1.2,'1.75':1.5,'1.9':1.7}[S.pal]||1.2;
+  if(S.goal==='cut')gkg+=.3;if(S.goal==='gain')gkg+=.2;if(S.str)gkg=Math.max(gkg,1.6);if(a>=65)gkg=Math.max(gkg,1.1);
+  gkg=Math.min(2,Math.round(gkg*10)/10);
+  let P=Math.round(gkg*w);if(P*4>kcal*.3)P=Math.round(kcal*.3/4);
+  const F=Math.round(kcal*.28/9),C=Math.round((kcal-P*4-F*9)/4);
+  const bmi=w/((h/100)**2);
+  return{bmr:Math.round(bmr),kcal,P,F,C,gkg:Math.round(P/w*10)/10,fb:Math.min(40,Math.max(25,Math.round(kcal/1000*14))),sug:Math.round(kcal*.1/4),sat:Math.round(kcal*.1/9),water:Math.max(1.5,Math.round(w*.03*10)/10),bmi};
+}
+const activeMeals=()=>Object.keys(MEALS).filter(m=>S.meals[m]);
+function mealTargets(t){const am=activeMeals(),sum=am.reduce((a,m)=>a+SPLIT[m],0)||1;const o={};am.forEach(m=>o[m]=Math.round(t.kcal*SPLIT[m]/sum/10)*10);return o}
+
+/* ---------- filtry ---------- */
+const noMeatToday=()=>S.nm||(S.fri&&new Date().getDay()===5);
+function ok(r){
+  if(r.al.some(a=>S.alg.includes(a)))return false;
+  if(r.i.some(x=>S.dis.includes(x[0])))return false;
+  const t=r.tg;
+  if(S.diet!=='all'&&t.has('meat'))return false;
+  if((S.diet==='vege'||S.diet==='vegan')&&t.has('fish'))return false;
+  if(S.diet==='vegan'&&(t.has('dairy')||t.has('egg')||t.has('honey')))return false;
+  return true;
+}
+function eligible(m,{meat=true}={}){
+  return R.filter(r=>ok(r)&&r.m.includes(m)&&r.t<=S.tmax&&(!meat||!r.tg.has('meat'))&&(!S.away[m]||(S.heat==='1'?r.b!=='n':r.b==='z')));
+}
+
+/* ---------- formatowanie ---------- */
+const pl=(v,a,b,c)=>v===1?a:(v%1||[2,3,4].includes(v%10)&&![12,13,14].includes(v%100))?b:c;
+function num(v){const w=Math.floor(v),r=Math.round((v-w)*4)/4,fr={.25:'¼',.5:'½',.75:'¾'}[r]||'';return (w||!fr?String(w):'')+fr}
+function qv(q,u,sc){let v=q*sc;if(u==='g'||u==='ml')return Math.max(5,Math.round(v/5)*5);return q<.5?Math.max(.25,Math.round(v*4)/4):Math.max(.5,Math.round(v*2)/2)}
+function ul(v,u){return u==='g'||u==='ml'?u:u==='szt'?'szt.':u==='kromka'?pl(v,'kromka','kromki','kromek'):u==='ząbek'?pl(v,'ząbek','ząbki','ząbków'):u==='garść'?pl(v,'garść','garście','garści'):u}
+function qty(x,sc){const [,q,u]=x;if(q==null)return'do smaku';const v=qv(q,u,sc);return num(v)+' '+ul(v,u)}
+const r1=v=>Math.round(v*10)/10;
+
+function card(r,sc=1,o={}){
+  const q=v=>Math.round(v*sc);
+  return `<article class="rc"><div class="rh"><div><h3>${r.n}</h3><p class="meta">${r.t} min · ${BOX[r.b]}${sc!==1?` · porcja ×${String(sc).replace('.',',')}`:''}</p></div>${o.btn||''}</div>
+<div class="mac"><b>${q(r.k)} kcal</b><span>białko ${q(r.p)} g</span><span>tłuszcz ${q(r.f)} g</span><span>węgle ${q(r.c)} g</span><span>błonnik ${q(r.fb)} g</span></div>
+${r.al.length?`<p class="al">Zawiera: ${r.al.join(', ')}</p>`:''}${o.note||''}
+<details${o.open?' open':''}><summary>Składniki i przygotowanie</summary><ul>${r.i.map(x=>`<li>${x[0]} – ${qty(x,sc)}</li>`).join('')}</ul><ol>${r.s.map(s=>`<li>${s}</li>`).join('')}</ol>${r.tip?`<p class="tip">${r.tip}</p>`:''}</details></article>`;
+}
+
+/* ---------- profil ---------- */
+function chipsHTML(list,attr,cls=''){return list.map(([v,l])=>`<button class="chip ${cls}" ${attr} data-v="${v}">${l}</button>`).join('')}
+$('#dietChips').innerHTML=chipsHTML(Object.entries(DIETS),'data-k="diet"');
+$('#algChips').innerHTML=chipsHTML(ALG.map(a=>[a,a[0].toUpperCase()+a.slice(1)]),'data-m="alg"','bad');
+$('#mealChips').innerHTML=chipsHTML(Object.entries(MEALS),'data-o="meals"');
+$('#awayChips').innerHTML=chipsHTML(Object.entries(MEALS),'data-o="away"');
+$('#timeChips').innerHTML=chipsHTML(TIMES.map(t=>[t,t===30?'do 30 min':`do ${t} min`]),'data-k="tmax"');
+const cats=[...new Set(Object.values(I).map(x=>x.c))];
+$('#disSel').innerHTML='<option value="">+ Dodaj produkt…</option>'+cats.filter(c=>c!=='Podstawowe').map(c=>`<optgroup label="${c}">${Object.keys(I).filter(n=>I[n].c===c).map(n=>`<option>${n}</option>`).join('')}</optgroup>`).join('');
+$('#haveChips').innerHTML=cats.filter(c=>c!=='Podstawowe').map(c=>`<div class="cat"><b>${c}</b><div class="chips">${Object.keys(I).filter(n=>I[n].c===c).map(n=>`<button class="chip" data-m="have" data-v="${n}">${n}</button>`).join('')}</div></div>`).join('');
+const mealOpts='<option value="">Dowolny posiłek</option>'+Object.entries(MEALS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('#fMeal').innerHTML=mealOpts;$('#qMeal').innerHTML=mealOpts.replace('Dowolny posiłek','Wszystkie posiłki');
+
+function syncControls(){
+  $$('[data-n]').forEach(e=>{if(document.activeElement!==e)e.value=S[e.dataset.n]});
+  $$('[data-s]').forEach(e=>e.value=S[e.dataset.s]);
+  $$('[data-k]').forEach(e=>e.setAttribute('aria-pressed',String(S[e.dataset.k])===e.dataset.v));
+  $$('[data-m]').forEach(e=>e.setAttribute('aria-pressed',S[e.dataset.m].includes(e.dataset.v)));
+  $$('[data-o]').forEach(e=>e.setAttribute('aria-pressed',!!S[e.dataset.o][e.dataset.v]));
+  $$('[data-b]').forEach(e=>e.setAttribute('aria-pressed',!!S[e.dataset.b]));
+  $('#disChips').innerHTML=S.dis.length?S.dis.map(n=>`<button class="chip bad" aria-pressed="true" data-rm="${n}" aria-label="Usuń ${n}">${n} ✕</button>`).join(''):'<span class="hint">Nic nie wybrano.</span>';
+  $('#sampleNote').hidden=S.touched;
+}
+
+function renderProfile(){
+  const t=calc();
+  $('#kcal').textContent=t.kcal.toLocaleString('pl-PL');
+  $('#kcalNote').textContent=`Podstawowa przemiana materii ok. ${t.bmr} kcal × aktywność ${String(S.pal).replace('.',',')}${S.goal==='cut'?' − 15% na redukcję':S.goal==='gain'?' + 10% na przyrost':''}. BMI ${r1(t.bmi).toString().replace('.',',')}.`;
+  const parts=[['Białko',t.P*4,'var(--t)',t.P],['Tłuszcz',t.F*9,'var(--y)',t.F],['Węglowodany',t.C*4,'var(--cb)',t.C]];
+  const tot=parts.reduce((a,p)=>a+p[1],0);let off=0;
+  $('#donut').innerHTML=parts.map(p=>{const pc=p[1]/tot*100;const s=`<circle cx="21" cy="21" r="15.915" fill="none" stroke="${p[2]}" stroke-width="7" stroke-dasharray="${pc} ${100-pc}" stroke-dashoffset="${-off}"/>`;off+=pc;return s}).join('');
+  $('#legend').innerHTML=parts.map(p=>`<div><span><i class="dot" style="background:${p[2]}"></i>${p[0]}</span><b>${p[3]} g · ${Math.round(p[1]/tot*100)}%</b></div>`).join('');
+  $('#tgt').innerHTML=[
+    ['Białko',`${t.P} g (${String(t.gkg).replace('.',',')} g/kg)`],['Tłuszcz',`${t.F} g`],['w tym nasycone',`max ${t.sat} g`],['Węglowodany',`${t.C} g`],['w tym cukry dodane',`max ${t.sug} g`],['Błonnik',`min ${t.fb} g`],['Sól','max 5 g'],['Płyny',`ok. ${String(t.water).replace('.',',')} l`]
+  ].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  const mt=mealTargets(t),mx=Math.max(...Object.values(mt),1);
+  $('#split').innerHTML=Object.entries(mt).map(([m,k])=>`<div class="row"><span>${MEALS[m]}</span><div class="bar"><i style="width:${k/mx*100}%"></i></div><b>${k} kcal</b></div>`).join('')||'<p class="hint">Wybierz przynajmniej jeden posiłek.</p>';
+  const w=[];
+  if(+S.age<18)w.push('Apka jest dla dorosłych. Poniżej 18 lat zapotrzebowanie liczy się inaczej – porozmawiaj z lekarzem lub dietetykiem.');
+  if(t.bmi<18.5)w.push('BMI poniżej normy. Nie odchudzaj się – skonsultuj się z lekarzem lub dietetykiem.');
+  if(t.C*4/t.kcal<.45)w.push('Przy tak wysokim białku węglowodany schodzą poniżej 45% energii. To w porządku przy treningu, ale wybieraj pełne ziarna i strączki.');
+  $('#warnBox').innerHTML=w.map(x=>`<p class="warn">${x}</p>`).join('');
+}
+
+/* ---------- plan ---------- */
+function pick(m,used){
+  const nm=noMeatToday();let l=eligible(m,{meat:nm}).filter(r=>!used.includes(r.id));
+  if(!l.length)l=eligible(m,{meat:nm});if(!l.length)return null;
+  return l[Math.floor(Math.random()*l.length)].id;
+}
+function scaleFor(r,target){return Math.min(1.6,Math.max(.6,Math.round(target/r.k*10)/10))}
+function newPlan(){const used=[],p={};activeMeals().forEach(m=>{const id=pick(m,used);p[m]=id;if(id)used.push(id)});S.plan=p;save();renderPlan()}
+function renderPlan(){
+  if(!S.plan)newPlan();
+  const t=calc(),mt=mealTargets(t),byId=Object.fromEntries(R.map(r=>[r.id,r]));
+  const nm=noMeatToday();
+  $('#planNote').textContent=(S.fri&&new Date().getDay()===5?'Piątek – plan bez mięsa (ryby są OK). ':'')+(S.heat==='0'?'Posiłki poza domem: tylko na zimno. ':'')+`Gotowanie do ${S.tmax} min.`;
+  let sum={k:0,p:0,f:0,c:0,fb:0};const shop={};
+  $('#meals').innerHTML=activeMeals().map(m=>{
+    let r=byId[S.plan[m]];
+    if(r&&!eligible(m,{meat:nm}).includes(r)){const id=pick(m,[]);S.plan[m]=id;r=byId[id]}
+    if(!r)return `<div><div class="mh"><h3>${MEALS[m]}</h3><span>${mt[m]} kcal</span></div><p class="empty">Żaden przepis nie spełnia Twoich warunków dla tego posiłku. Spróbuj dłuższego czasu gotowania, opcji z podgrzewaniem albo mniej wykluczeń.</p></div>`;
+    const sc=scaleFor(r,mt[m]);
+    for(const x in sum)sum[x]+=r[x]*sc;
+    r.i.forEach(x=>{if(I[x[0]].st||x[1]==null)return;const key=x[0]+'|'+x[2];shop[key]=(shop[key]||0)+qv(x[1],x[2],sc)});
+    return `<div><div class="mh"><h3>${MEALS[m]}</h3><span>cel ${mt[m]} kcal${S.away[m]?' · poza domem':''}</span></div>${card(r,sc,{btn:`<button class="sw" data-swap="${m}">Inny ↻</button>`})}</div>`;
+  }).join('');
+  save();
+  const rows=[['Kalorie',sum.k,t.kcal,'kcal'],['Białko',sum.p,t.P,'g'],['Tłuszcz',sum.f,t.F,'g'],['Węglowodany',sum.c,t.C,'g'],['Błonnik',sum.fb,t.fb,'g']];
+  $('#tot').innerHTML=rows.map(([l,v,g,u])=>{const pc=v/g*100;return `<div class="row"><span>${l}</span><div class="bar${pc>115?' o':''}"><i style="width:${Math.min(100,pc)}%"></i></div><span>${Math.round(v)} / ${g} ${u}</span></div>`}).join('');
+  const lines=Object.entries(shop).sort().map(([k,v])=>{const [n,u]=k.split('|');return `${n} – ${num(v)} ${ul(v,u)}`});
+  $('#shop').textContent=lines.length?lines.join('\n'):'—';
+}
+
+/* ---------- lodówka ---------- */
+function renderFridge(){
+  const m=$('#fMeal').value,have=new Set(S.have);
+  const list=R.filter(r=>ok(r)&&(!m||r.m.includes(m))&&r.t<=S.tmax).map(r=>{const need=r.i.filter(x=>!I[x[0]].st&&x[0]!=='przyprawy');const got=need.filter(x=>have.has(x[0]));return{r,need,got,cov:got.length/need.length}})
+    .filter(o=>o.got.length&&o.cov>=.5).sort((a,b)=>b.cov-a.cov||(a.need.length-a.got.length)-(b.need.length-b.got.length)||a.r.t-b.r.t).slice(0,8);
+  const t=calc(),mt=mealTargets(t);
+  $('#fridge').innerHTML=!S.have.length?'<p class="empty">Zaznacz po lewej, co masz – pokażę przepisy, do których brakuje Ci najmniej.</p>':
+    list.length?list.map(o=>{const miss=o.need.filter(x=>!have.has(x[0])).map(x=>x[0]);const mm=m||o.r.m[0];const sc=mt[mm]?scaleFor(o.r,mt[mm]):1;
+      return card(o.r,sc,{note:`<div class="tags"><span class="tag">Masz ${o.got.length} z ${o.need.length}</span>${miss.length?`<span class="tag">Brakuje: ${miss.join(', ')}</span>`:'<span class="tag">Masz wszystko!</span>'}</div>`})}).join('')
+    :'<p class="empty">Z bazy nic nie pasuje w co najmniej połowie. Dodaj więcej produktów albo poproś Claude o nowy przepis.</p>';
+}
+
+/* ---------- przepisy ---------- */
+function renderList(){
+  const q=$('#q').value.trim().toLowerCase(),m=$('#qMeal').value,tm=+$('#qTime').value,mine=$('#qMine').getAttribute('aria-pressed')==='true',bx=$('#qBox').getAttribute('aria-pressed')==='true';
+  const l=R.filter(r=>(!q||(r.n+' '+r.i.map(x=>x[0]).join(' ')).toLowerCase().includes(q))&&(!m||r.m.includes(m))&&r.t<=tm&&(!mine||ok(r))&&(!bx||r.b==='z'));
+  $('#qCount').textContent=`${l.length} z ${R.length} przepisów`;
+  $('#list').innerHTML=l.map(r=>card(r,1,{note:`<div class="tags">${r.m.map(x=>`<span class="tag">${MEALS[x]}</span>`).join('')}</div>`})).join('')||'<p class="empty">Brak przepisów dla tych filtrów.</p>';
+}
+
+/* ---------- sugestie ---------- */
+function renderTips(){
+  const t=calc(),L=[];
+  if(S.goal==='cut')L.push(`<b>Redukcja:</b> deficyt ok. 15% to bezpieczne tempo. Białko na poziomie ${String(t.gkg).replace('.',',')} g/kg i trening siłowy 2–3× w tygodniu pomagają chronić mięśnie.`);
+  if(S.goal==='gain')L.push('<b>Przyrost:</b> nadwyżka ok. 10% plus trening siłowy. Waż się raz w tygodniu o tej samej porze – jeśli waga rośnie szybko, zmniejsz porcje.');
+  if(S.str)L.push('<b>Po treningu</b> zjedz posiłek z 25–40 g białka, np. skyr z owocami albo obiad z kurczakiem lub tofu.');
+  L.push(`<b>Błonnik ${t.fb} g dziennie:</b> pieczywo żytnie pełnoziarniste zamiast jasnego, kasza zamiast białego ryżu, strączki 3–4× w tygodniu, warzywa do każdego posiłku.`);
+  L.push(`<b>Płyny ok. ${String(t.water).replace('.',',')} l</b> – głównie woda; trzymaj butelkę w zasięgu wzroku.`);
+  if(S.diet==='vegan')L.push('<b>Dieta wegańska:</b> witamina B12 tylko z suplementu – to konieczne. Zadbaj też o jod (sól jodowana), wapń (napoje roślinne wzbogacane) i omega-3 (siemię, orzechy włoskie, ewentualnie olej z alg).');
+  else if(S.diet==='vege')L.push('<b>Dieta wegetariańska:</b> łącz strączki i zielone warzywa z witaminą C (papryka, cytryna) – lepiej wchłania się żelazo. B12 masz z nabiału i jaj.');
+  if(S.alg.includes('ryby')||S.diet==='vege'||S.diet==='vegan')L.push('<b>Omega-3 bez ryb:</b> siemię lniane, nasiona chia, orzechy włoskie, olej rzepakowy.');
+  if(S.alg.includes('mleko')||S.alg.includes('laktoza')||S.diet==='vegan')L.push('<b>Wapń bez nabiału:</b> napoje roślinne wzbogacane w wapń, tofu, migdały, jarmuż i brokuł. Przy nietolerancji laktozy dobrze zwykle znoszone są sery dojrzewające i produkty bez laktozy.');
+  if(S.alg.includes('gluten'))L.push('<b>Bez glutenu:</b> kasza gryczana, jaglana, ryż, ziemniaki i płatki owsiane z certyfikatem „bezglutenowe”.');
+  if(+S.age>=65)L.push('<b>Po 65. roku życia</b> mięśnie słabiej reagują na białko – rozłóż je równo na posiłki i zadbaj o witaminę D i wapń.');
+  if(S.heat==='0'&&Object.values(S.away).some(Boolean))L.push('<b>Bez podgrzewania:</b> zainwestuj w termos obiadowy – zupa, curry czy chili wlane rano na gorąco są ciepłe w porze obiadu.');
+  if(S.tmax<=15)L.push('<b>Mało czasu:</b> jedna sesja gotowania w tygodniu (kasza, pieczony kurczak lub tofu, jajka na twardo) i przez kilka dni tylko składasz posiłki.');
+  L.push('<b>Witamina D:</b> w Polsce od września do kwietnia większości dorosłych zaleca się suplementację – dawkę ustal z lekarzem lub farmaceutą.');
+  $('#pers').innerHTML=L.map(x=>`<li>${x}</li>`).join('');
+}
+
+/* ---------- Claude ---------- */
+let sample=null;
+(async()=>{try{sample=window.claude&&window.claude.use?await window.claude.use('sample'):null}catch(e){sample=null}if(sample)$('#aiBox').hidden=false})();
+function aiRender(v){
+  const out=$('#aiOut');out.textContent='';
+  const art=document.createElement('article');art.className='rc';
+  const h=document.createElement('h3');h.textContent=String(v.nazwa||'Przepis');art.append(h);
+  const meta=document.createElement('p');meta.className='meta';meta.textContent=`${v.czas_min||'?'} min · ok. ${v.kcal||'?'} kcal · białko ${v.bialko_g??'?'} g · tłuszcz ${v.tluszcz_g??'?'} g · węgle ${v.wegle_g??'?'} g · błonnik ${v.blonnik_g??'?'} g`;art.append(meta);
+  const ul=document.createElement('ul');(v.skladniki||[]).forEach(s=>{const li=document.createElement('li');li.textContent=`${s.nazwa||s} – ${s.ilosc||''}`;ul.append(li)});art.append(ul);
+  const ol=document.createElement('ol');(v.kroki||[]).forEach(s=>{const li=document.createElement('li');li.textContent=String(s);ol.append(li)});art.append(ol);
+  if(v.wskazowka){const p=document.createElement('p');p.className='tip';p.textContent=String(v.wskazowka);art.append(p)}
+  const w=document.createElement('p');w.className='al';w.textContent='Przepis wymyślony przez AI – sprawdź składniki i etykiety pod kątem swoich alergenów.';art.append(w);
+  out.append(art);
+}
+$('#aiBtn').addEventListener('click',async()=>{
+  const extra=$('#extra').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const items=[...S.have,...extra];
+  if(!items.length){$('#aiMsg').textContent='Zaznacz najpierw kilka produktów.';return}
+  const t=calc(),mt=mealTargets(t),m=$('#fMeal').value||'ob',target=mt[m]||Math.round(t.kcal*SPLIT[m]);
+  const prompt=`Jesteś dietetykiem i kucharzem. Ułóż JEDEN przepis po polsku.
+Posiłek: ${MEALS[m]}. Cel: ok. ${target} kcal i ok. ${Math.round(t.P*SPLIT[m]/.8*.8)} g białka na porcję.
+Mam pod ręką: ${items.join(', ')}. Mogę też użyć: sól, pieprz, przyprawy, olej, woda. Opieraj się na tym, co mam; najwyżej 2 dodatkowe składniki.
+Maksymalny czas przygotowania: ${S.tmax} min.${S.away[m]?(S.heat==='1'?' Posiłek zabieram do pracy/szkoły, mogę go podgrzać.':' Posiłek zabieram ze sobą i NIE mogę go podgrzać – ma smakować na zimno.'):''}
+Dieta: ${DIETS[S.diet]}${noMeatToday()?', dziś bez mięsa':''}.
+ALERGIE – całkowicie wyklucz: ${S.alg.join(', ')||'brak'}. Nie lubię (nie używaj): ${S.dis.join(', ')||'brak'}.
+Zasady: dużo warzyw, pełne ziarna, mało przetworzone produkty, mało soli i cukru.
+Odpowiedz wyłącznie obiektem JSON: {"nazwa":string,"czas_min":number,"kcal":number,"bialko_g":number,"tluszcz_g":number,"wegle_g":number,"blonnik_g":number,"skladniki":[{"nazwa":string,"ilosc":string}],"kroki":[string],"wskazowka":string}`;
+  const b=$('#aiBtn');b.disabled=true;$('#aiMsg').textContent='Claude układa przepis…';
+  try{
+    let v;
+    if(typeof sample.json==='function')v=await sample.json(prompt);
+    else{const r=await sample(prompt);const s=r.text;v=JSON.parse(s.slice(s.indexOf('{'),s.lastIndexOf('}')+1))}
+    if(v&&typeof v==='object'&&v.value&&!v.nazwa)v=v.value;
+    aiRender(v);$('#aiMsg').textContent='';
+  }catch(e){
+    if(e&&e.code==='not_granted'){$('#aiBox').hidden=true}
+    $('#aiMsg').textContent=e&&e.code==='rate_limited'?'Za dużo zapytań – spróbuj za chwilę.':'Nie udało się ułożyć przepisu. Spróbuj ponownie.';
+  }finally{b.disabled=false}
+});
+
+/* ---------- zdarzenia ---------- */
+function all(){syncControls();renderProfile();renderFridge();renderList();renderTips();if(!$('#v-plan').hidden)renderPlan()}
+function touch(){S.touched=true;save();all()}
+document.addEventListener('click',e=>{
+  const el=e.target.closest('button');if(!el)return;
+  const d=el.dataset;
+  if(d.k){S[d.k]=d.k==='tmax'?+d.v:d.v;touch()}
+  else if(d.m){const a=S[d.m];S[d.m]=a.includes(d.v)?a.filter(x=>x!==d.v):[...a,d.v];if(d.m==='have'){save();syncControls();renderFridge()}else touch()}
+  else if(d.o){S[d.o][d.v]=S[d.o][d.v]?0:1;touch()}
+  else if(d.b){S[d.b]=!S[d.b];touch()}
+  else if(d.rm){S.dis=S.dis.filter(x=>x!==d.rm);touch()}
+  else if(d.swap){const used=Object.values(S.plan||{});S.plan[d.swap]=pick(d.swap,used);save();renderPlan()}
+  else if(d.go)show(d.go);
+  else if(d.tab)show(d.tab);
+});
+$$('[data-n]').forEach(e=>e.addEventListener('input',()=>{const v=parseFloat(e.value);if(!isNaN(v)){S[e.dataset.n]=v;S.touched=true;save();renderProfile();renderTips();$('#sampleNote').hidden=true}}));
+$$('[data-s]').forEach(e=>e.addEventListener('change',()=>{S[e.dataset.s]=e.value;touch()}));
+$('#disSel').addEventListener('change',e=>{const v=e.target.value;if(v&&!S.dis.includes(v))S.dis.push(v);e.target.value='';touch()});
+$('#fMeal').addEventListener('change',renderFridge);
+$('#clearHave').addEventListener('click',()=>{S.have=[];save();syncControls();renderFridge()});
+$('#newPlan').addEventListener('click',newPlan);
+['#q','#qMeal','#qTime'].forEach(s=>$(s).addEventListener('input',renderList));
+['#qMine','#qBox'].forEach(s=>$(s).addEventListener('click',e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');renderList()}));
+$('#copyShop').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#shop').textContent);$('#copyMsg').textContent='Skopiowano.'}catch(e){$('#copyMsg').textContent='Zaznacz listę i skopiuj ręcznie.'}});
+
+const TABS=['profil','plan','lodowka','przepisy','wiedza'];
+function show(name){
+  if(!TABS.includes(name))name='profil';
+  $$('.view').forEach(v=>v.hidden=v.id!=='v-'+name);
+  $$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===name));
+  if(name==='plan')renderPlan();
+  if(location.hash.slice(1)!==name){try{history.replaceState(null,'','#'+name)}catch(e){location.hash=name}}
+  window.scrollTo({top:0});
+}
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+all();show(location.hash.slice(1));
+}
+</script>
+</body></html>
