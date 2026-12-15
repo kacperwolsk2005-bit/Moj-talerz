@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mój talerz – planer diety</title>
-<meta name="claude:search" content="Planer diety po polsku: kalkulator kalorii i makroskładników na podstawie płci, wieku, wagi, wzrostu i aktywności, z filtrem alergenów, diet i nielubianych produktów. Układa jadłospis na pięć posiłków, dobiera przepisy z tego, co jest w lodówce, ma szybkie dania do 30 minut, opcje do pudełka bez podgrzewania i listę zakupów. Zielono-pomidorowy wygląd z kartami przepisów i wykresem makro.">
+<meta name="claude:search" content="Planer diety po polsku: kalkulator kalorii i makroskładników na podstawie płci, wieku, wagi, wzrostu i aktywności, z filtrem alergenów, diet i nielubianych produktów. Układa jadłospis na pięć posiłków, dobiera przepisy z tego, co jest w lodówce, ma szybkie dania do 30 minut, opcje do pudełka bez podgrzewania, orientacyjne ceny dań i składników z możliwością wpisania własnych, tryb oszczędny i listę zakupów z kosztem dnia. Zielono-pomidorowy wygląd z kartami przepisów i wykresem makro.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -113,7 +113,9 @@ input[type=number],input[type=text],select{min-height:46px;border:1px solid var(
 <div class="blk"><b>Które jem poza domem (do pudełka)?</b><div class="chips" id="awayChips"></div></div>
 <div class="blk"><b>Czy masz gdzie podgrzać posiłek poza domem?</b><div class="chips"><button class="chip" data-k="heat" data-v="1">Tak, jest mikrofala</button><button class="chip" data-k="heat" data-v="0">Nie – tylko na zimno</button></div></div>
 <div class="blk"><b>Ile masz czasu na gotowanie?</b><div class="chips" id="timeChips"></div></div>
-<div class="blk"><div class="chips"><button class="chip" data-b="fri">Piątki bez mięsa</button></div></div>
+<div class="blk"><div class="chips"><button class="chip" data-b="fri">Piątki bez mięsa</button><button class="chip" data-b="cheap">Wersja budżetowa</button></div></div>
+<div class="blk"><label class="f">Dzienny budżet na jedzenie (zł, opcjonalnie)<input type="number" inputmode="decimal" min="0" step="1" data-n="budget" placeholder="np. 20"></label>
+<p class="hint">Plan dnia dobierze tańsze dania, żeby się w nim zmieścić.</p></div>
 </div>
 </div>
 
@@ -166,6 +168,9 @@ td:last-child{text-align:right;font-weight:600;white-space:nowrap}
 .meta{margin:0;font-size:14px;color:var(--mut)}
 .mac{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 4px;font-size:14px}
 .mac b{color:var(--g)}
+.pr{font-weight:700;color:var(--t)}
+.bud{font-size:12.5px;font-weight:700;padding:1px 9px;border-radius:999px;background:var(--y);color:#2a2306}
+.cost{margin:14px 0 0;font-size:15px}.cost b{font-size:22px;color:var(--t)}
 .al{font-size:13px;margin:6px 0 0;color:var(--t);font-weight:600}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tag{font-size:12.5px;padding:3px 9px;border-radius:999px;background:var(--c);color:var(--mut)}
@@ -180,12 +185,14 @@ details ul,details ol{padding-left:1.3em;margin:8px 0}details li{margin:2px 0}
 <div class="tb">
 <button class="btn" id="newPlan">Ułóż nowy plan</button>
 <button class="chip" data-b="nm">Dziś bez mięsa</button>
+<button class="chip" data-b="cheap">Wersja budżetowa</button>
 <span class="sm mut" id="planNote"></span>
 </div>
 <div class="g2">
 <div class="meals" id="meals"></div>
 <div class="stick">
 <div class="card"><h3>Suma dnia vs cel</h3><div class="tot" id="tot"></div>
+<p class="cost" id="dayCost"></p>
 <p class="hint">Porcje są skalowane do Twojego celu kalorycznego. Wartości odżywcze są orientacyjne.</p></div>
 <div class="card blk"><h3>Lista zakupów na ten dzień</h3><div class="shop" id="shop"></div>
 <button class="btn o" id="copyShop">Kopiuj listę</button> <span class="sm mut" id="copyMsg"></span>
@@ -226,7 +233,8 @@ details ul,details ol{padding-left:1.3em;margin:8px 0}details li{margin:2px 0}
 </section>
 
 <style>
-.flt{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.flt{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.pe summary{font-size:18px}.pe table{margin-top:10px}.pe td:nth-child(2){width:8.5em}.pe input{min-height:40px;padding:6px 8px;text-align:right}.pe td:last-child{font-weight:400;color:var(--mut);text-align:left;white-space:normal}
 @media(max-width:700px){.flt{grid-template-columns:minmax(0,1fr)}}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
 </style>
@@ -235,9 +243,14 @@ details ul,details ol{padding-left:1.3em;margin:8px 0}details li{margin:2px 0}
 <div class="flt">
 <input type="text" id="q" placeholder="Szukaj: kurczak, owsianka, soczewica…" aria-label="Szukaj przepisu">
 <select id="qMeal" aria-label="Posiłek"></select>
+<select id="qSort" aria-label="Sortowanie"><option value="def">Sortuj: domyślnie</option><option value="cheap">Najtańsze</option><option value="time">Najszybsze</option><option value="prot">Najwięcej białka</option></select>
 <select id="qTime" aria-label="Czas"><option value="99">Dowolny czas</option><option value="10">do 10 min</option><option value="15">do 15 min</option><option value="20">do 20 min</option><option value="30">do 30 min</option></select>
 </div>
-<div class="chips" style="margin-bottom:16px"><button class="chip" id="qMine" aria-pressed="true">Tylko pasujące do mnie</button><button class="chip" id="qBox" aria-pressed="false">Do pudełka na zimno</button></div>
+<div class="chips" style="margin-bottom:16px"><button class="chip" id="qMine" aria-pressed="true">Tylko pasujące do mnie</button><button class="chip" id="qBox" aria-pressed="false">Do pudełka na zimno</button><button class="chip" id="qBud" aria-pressed="false">Budżetowe</button></div>
+<details class="card pe" style="margin-bottom:16px"><summary>Ceny składników – wpisz swoje</summary>
+<p class="hint">Domyślne ceny to orientacyjne ceny regularne w dyskontach (grudzień 2026), bez promocji. Zmień je na te ze swojego sklepu – apka przeliczy koszt dań, planu i listy zakupów i zapamięta Twoje ceny.</p>
+<div class="scroll"><table><thead><tr><th>Produkt</th><th>Cena (zł)</th><th>za</th></tr></thead><tbody id="priceRows"></tbody></table></div>
+<button class="btn o blk" id="resetPrices">Przywróć domyślne ceny</button></details>
 <p class="sm mut" id="qCount"></p>
 <div class="grid" id="list"></div>
 </section>
@@ -276,6 +289,7 @@ details ul,details ol{padding-left:1.3em;margin:8px 0}details li{margin:2px 0}
 <li><b>Baza w szafce:</b> płatki owsiane, kasza, makaron pełnoziarnisty, ciecierzyca i fasola z puszki, tuńczyk, passata, orzechy.</li>
 <li><b>Gotuj podwójnie.</b> Obiad z wczoraj to dzisiejszy wrap albo kolacja.</li>
 <li><b>Jedz regularnie</b>, co 3–4 godziny, i bez pośpiechu – sytość przychodzi z opóźnieniem.</li>
+<li><b>Tanio i zdrowo:</b> najtańsze białko to jajka, twaróg, soczewica i fasola, a kasza i płatki kosztują grosze za porcję. Mrożone warzywa i ryby są często tańsze od świeżych.</li>
 <li><b>Przekąska w torbie</b>: garść orzechów i owoc ratują przed batonem z automatu.</li>
 </ul>
 </div>
@@ -306,6 +320,23 @@ add('Orzechy i nasiona',[['orzechy włoskie',['orzechy']],['migdały',['orzechy'
 add('Inne',[['mleko kokosowe'],['kakao'],['miód',0,['honey']],['sos sojowy',['soja','gluten']],['musztarda',['gorczyca']]]);
 add('Podstawowe',[['oliwa z oliwek'],['olej rzepakowy'],['przyprawy']]);
 for(const n of ['oliwa z oliwek','olej rzepakowy','przyprawy'])I[n].st=1;
+// ceny orientacyjne (regularne, dyskonty, XII 2026): [zł, za co, ile jednostek przepisu w tym]
+const PR={
+'płatki owsiane':[7,'kg',1000],'chleb żytni pełnoziarnisty':[6.5,'bochenek (ok. 16 kromek)',16],'tortilla pełnoziarnista':[6.5,'opak. 6 szt.',6],'makaron pełnoziarnisty':[10,'kg',1000],'kuskus':[14,'kg',1000],'kasza jęczmienna':[8,'kg',1000],'kasza gryczana':[12,'kg',1000],'kasza jaglana':[12,'kg',1000],'ryż':[7,'kg',1000],'ziemniaki':[2.8,'kg',1000],
+'jajka':[11,'opak. 10 szt.',10],'mleko':[3.6,'l',1000],'kefir':[5.5,'l',1000],'jogurt naturalny':[9,'kg',1000],'skyr':[13,'kg',1000],'twaróg półtłusty':[16,'kg',1000],'ser żółty':[32,'kg',1000],'feta':[34,'kg',1000],
+'pierś z kurczaka':[25,'kg',1000],'filet z indyka':[33,'kg',1000],'wołowina mielona chuda':[42,'kg',1000],'łosoś':[75,'kg',1000],'dorsz':[50,'kg',1000],'tuńczyk w sosie własnym':[7,'puszka (120 g po odsączeniu)',120],'makrela wędzona':[30,'kg',1000],'filety śledziowe':[30,'kg',1000],
+'tofu':[5.5,'kostka 180 g',180],'ciecierzyca z puszki':[4,'puszka (240 g po odsączeniu)',240],'fasola czerwona z puszki':[3.8,'puszka (240 g po odsączeniu)',240],'soczewica czerwona':[15,'kg',1000],'hummus':[30,'kg',1000],
+'pomidory':[1.5,'szt.',1],'ogórek':[3,'szt.',1],'ogórek kiszony':[8,'słoik (ok. 10 szt.)',10],'papryka':[3,'szt.',1],'cebula':[.5,'szt.',1],'czosnek':[2,'główka (ok. 10 ząbków)',10],'marchew':[.35,'szt.',1],'brokuł':[5.5,'szt. (ok. 400 g)',400],'szpinak':[5,'opak. 150 g',150],'pieczarki':[12,'kg',1000],'rzodkiewki':[2.5,'pęczek (ok. 12 szt.)',12],'sałata':[4,'główka (ok. 8 garści)',8],'awokado':[4,'szt.',1],'fasolka szparagowa mrożona':[11,'kg',1000],'mieszanka warzyw mrożonych':[11,'kg',1000],'kukurydza z puszki':[4,'puszka (285 g po odsączeniu)',285],'passata pomidorowa':[8,'kg',1000],'zioła (natka, szczypiorek)':[2.5,'pęczek',1],
+'banan':[1.1,'szt.',1],'jabłko':[.75,'szt.',1],'pomarańcza':[1.4,'szt.',1],'owoce leśne mrożone':[22,'kg',1000],'cytryna':[1.2,'szt.',1],
+'orzechy włoskie':[55,'kg',1000],'migdały':[50,'kg',1000],'masło orzechowe':[29,'kg',1000],'nasiona chia':[35,'kg',1000],'siemię lniane':[10,'kg',1000],'pestki dyni':[35,'kg',1000],
+'mleko kokosowe':[15,'l',1000],'kakao':[65,'kg',1000],'miód':[50,'kg',1000],'sos sojowy':[40,'l',1000],'musztarda':[17,'kg',1000],
+'oliwa z oliwek':[50,'l',900],'olej rzepakowy':[8,'l',900]};
+const zl=v=>v.toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2})+' zł';
+function price(n){const p=PR[n];if(!p)return null;const v=S.prices&&S.prices[n];return[v!=null&&v!==''&&!isNaN(v)?+v:p[0],p[1],p[2]]}
+function icost(x,sc){const[n,q,u]=x;if(q==null)return 0;const p=price(n);return p?qv(q,u,sc)/p[2]*p[0]:0}
+function rcost(r,sc=1){return r.i.reduce((a,x)=>a+icost(x,sc),0)}
+const BUDGET_PER_100=1.3; // zł na 100 kcal – próg „budżetowe”
+const isBudget=r=>rcost(r)/r.k*100<=BUDGET_PER_100;
 
 // przepisy: n nazwa, m posiłki, t min, b pudełko, k p f c fb (na porcję), i [składnik, ilość, jednostka], s kroki
 const R=[
@@ -344,12 +375,20 @@ const R=[
 {n:'Krem z brokułów z pestkami dyni',m:['ob','k'],t:25,b:'p',k:360,p:16,f:11,c:48,fb:12,i:[['brokuł',400,'g'],['ziemniaki',150,'g'],['cebula',.5,'szt'],['olej rzepakowy',5,'g'],['pestki dyni',15,'g'],['chleb żytni pełnoziarnisty',1,'kromka']],s:['Podsmaż cebulę, dodaj brokuł, pokrojony ziemniak i 600 ml wody.','Gotuj 15 min, zmiksuj i dopraw.','Podawaj z pestkami i grzanką.']},
 {n:'Omlet ze szpinakiem i fetą',m:['k','s'],t:12,b:'n',k:420,p:28,f:24,c:22,fb:4,i:[['jajka',3,'szt'],['szpinak',50,'g'],['feta',30,'g'],['olej rzepakowy',5,'g'],['chleb żytni pełnoziarnisty',1,'kromka']],s:['Podsmaż szpinak na oleju.','Wlej roztrzepane jajka i posyp fetą.','Smaż pod przykryciem 4–5 min, podawaj z pieczywem.']},
 {n:'Quesadilla z fasolą i serem',m:['k','ob'],t:12,b:'n',k:490,p:22,f:15,c:60,fb:12,i:[['tortilla pełnoziarnista',1,'szt'],['fasola czerwona z puszki',100,'g'],['kukurydza z puszki',40,'g'],['ser żółty',40,'g'],['papryka',.5,'szt'],['przyprawy',null]],s:['Rozgnieć fasolę widelcem z kuminem.','Rozsmaruj na połowie tortilli, dodaj kukurydzę, paprykę i ser, złóż.','Podgrzej na suchej patelni po 2–3 min z każdej strony.']},
+{n:'Owsianka z bananem i masłem orzechowym',m:['s'],t:10,b:'p',k:480,p:17,f:15,c:70,fb:8,i:[['płatki owsiane',60,'g'],['mleko',250,'ml'],['banan',1,'szt'],['masło orzechowe',10,'g']],s:['Zagotuj mleko, wsyp płatki i gotuj 3–4 min.','Dodaj pokrojonego banana i łyżeczkę masła orzechowego.'],tip:'Jedno z najtańszych sycących śniadań – ok. 2 zł.'},
+{n:'Pasta jajeczna ze szczypiorkiem na kanapkach',m:['s','ii','k'],t:15,b:'z',k:430,p:25,f:18,c:40,fb:6,i:[['jajka',3,'szt'],['jogurt naturalny',30,'g'],['zioła (natka, szczypiorek)',null],['chleb żytni pełnoziarnisty',2,'kromka'],['ogórek kiszony',1,'szt']],s:['Ugotuj jajka na twardo (10 min) i przestudź.','Posiekaj drobno, wymieszaj z jogurtem, szczypiorkiem, solą i pieprzem.','Nałóż na pieczywo, podawaj z ogórkiem kiszonym.']},
+{n:'Kanapki z pastą z fasoli',m:['ii','k'],t:10,b:'z',k:360,p:15,f:4,c:62,fb:14,i:[['fasola czerwona z puszki',100,'g'],['czosnek',1,'ząbek'],['cytryna',.25,'szt'],['chleb żytni pełnoziarnisty',2,'kromka'],['ogórek',.5,'szt'],['przyprawy',null]],s:['Rozgnieć fasolę widelcem z czosnkiem, sokiem z cytryny, solą i papryką słodką.','Posmaruj pieczywo i obłóż ogórkiem.'],tip:'Resztę fasoli z puszki wykorzystaj do fasolki po bretońsku.'},
+{n:'Fasolka po bretońsku bez kiełbasy',m:['ob','k'],t:20,b:'p',k:520,p:26,f:8,c:80,fb:22,i:[['fasola czerwona z puszki',240,'g'],['passata pomidorowa',200,'g'],['cebula',1,'szt'],['czosnek',1,'ząbek'],['olej rzepakowy',5,'g'],['chleb żytni pełnoziarnisty',1,'kromka'],['przyprawy',null]],s:['Zeszklij cebulę z czosnkiem na oleju.','Dodaj passatę, majeranek i paprykę wędzoną – dadzą smak kiełbasy.','Wsyp odsączoną fasolę i duś 10 min. Podawaj z pieczywem.'],tip:'Podwójna porcja kosztuje niewiele więcej – druga na jutro do termosu.'},
+{n:'Kasza gryczana z jajkiem sadzonym i kiszonym ogórkiem',m:['ob','k'],t:20,b:'p',k:500,p:22,f:20,c:55,fb:7,i:[['kasza gryczana',70,'g'],['jajka',2,'szt'],['ogórek kiszony',2,'szt'],['cebula',.5,'szt'],['olej rzepakowy',10,'g']],s:['Ugotuj kaszę (ok. 15 min).','Podsmaż cebulę i wymieszaj z kaszą.','Usmaż jajka sadzone i podawaj z ogórkami kiszonymi.']},
+{n:'Ryż smażony z warzywami i jajkiem',m:['ob'],t:20,b:'p',k:560,p:22,f:18,c:76,fb:7,i:[['ryż',70,'g'],['mieszanka warzyw mrożonych',250,'g'],['jajka',2,'szt'],['sos sojowy',10,'ml'],['olej rzepakowy',10,'g']],s:['Ugotuj ryż – najlepiej dzień wcześniej, zimny smaży się najlepiej.','Na rozgrzanym oleju smaż mrożone warzywa 5 min.','Dodaj ryż, a potem roztrzepane jajka i mieszaj, aż się zetną.','Dopraw sosem sojowym.']},
+{n:'Makaron w sosie z czerwonej soczewicy',m:['ob'],t:25,b:'p',k:590,p:29,f:9,c:98,fb:15,i:[['makaron pełnoziarnisty',80,'g'],['soczewica czerwona',50,'g'],['passata pomidorowa',250,'g'],['cebula',.5,'szt'],['czosnek',1,'ząbek'],['olej rzepakowy',5,'g'],['przyprawy',null]],s:['Podsmaż cebulę i czosnek.','Dodaj soczewicę, passatę i 150 ml wody; gotuj 15 min, aż soczewica się rozpadnie.','Dopraw oregano i wymieszaj z ugotowanym makaronem.'],tip:'Smakuje jak bolognese, a kosztuje ułamek ceny.'},
+{n:'Pieczone jabłko z jogurtem i płatkami',m:['pod','ii'],t:10,b:'n',k:200,p:6,f:3,c:38,fb:5,i:[['jabłko',1,'szt'],['jogurt naturalny',100,'g'],['płatki owsiane',15,'g'],['przyprawy',null]],s:['Pokrój jabłko w kostkę, posyp cynamonem.','Podgrzej 4 min w mikrofali (albo 20 min w piekarniku).','Polej jogurtem i posyp płatkami.']},
 {n:'Śledź w jogurcie z ziemniakami',m:['k','ob'],t:20,b:'z',k:450,p:24,f:22,c:38,fb:5,i:[['filety śledziowe',100,'g'],['jogurt naturalny',80,'g'],['cebula',.25,'szt'],['jabłko',.5,'szt'],['ziemniaki',200,'g']],s:['Ugotuj ziemniaki.','Śledzie pokrój i wymieszaj z jogurtem, cebulą i startym jabłkiem.','Podawaj z ziemniakami – mogą być zimne.'],tip:'Śledzie są słone – wybieraj odsolone i nie dosalaj.'}
 ];
 R.forEach((r,i)=>{r.id='r'+i;r.al=[...new Set(r.i.flatMap(x=>I[x[0]].a))];r.tg=new Set(r.i.flatMap(x=>I[x[0]].t))});
 
 /* ---------- stan ---------- */
-const DEF={sex:'m',age:25,w:75,h:178,pal:'1.6',goal:'keep',str:false,diet:'all',alg:[],dis:[],meals:{s:1,ii:1,ob:1,pod:1,k:1},away:{ii:1,ob:1,pod:1},heat:'1',tmax:30,fri:false,nm:false,have:[],plan:null,touched:false};
+const DEF={sex:'m',age:25,w:75,h:178,pal:'1.6',goal:'keep',str:false,diet:'all',alg:[],dis:[],meals:{s:1,ii:1,ob:1,pod:1,k:1},away:{ii:1,ob:1,pod:1},heat:'1',tmax:30,fri:false,nm:false,have:[],plan:null,touched:false,cheap:false,prices:{},budget:''};
 let S={...DEF};
 const KEY='mojTalerz.v1';
 try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v)S={...DEF,...v}}catch(e){}
@@ -399,9 +438,9 @@ const r1=v=>Math.round(v*10)/10;
 function card(r,sc=1,o={}){
   const q=v=>Math.round(v*sc);
   return `<article class="rc"><div class="rh"><div><h3>${r.n}</h3><p class="meta">${r.t} min · ${BOX[r.b]}${sc!==1?` · porcja ×${String(sc).replace('.',',')}`:''}</p></div>${o.btn||''}</div>
-<div class="mac"><b>${q(r.k)} kcal</b><span>białko ${q(r.p)} g</span><span>tłuszcz ${q(r.f)} g</span><span>węgle ${q(r.c)} g</span><span>błonnik ${q(r.fb)} g</span></div>
+<div class="mac"><span class="pr">≈ ${zl(rcost(r,sc))}</span>${isBudget(r)?'<span class="bud">budżetowe</span>':''}<b>${q(r.k)} kcal</b><span>białko ${q(r.p)} g</span><span>tłuszcz ${q(r.f)} g</span><span>węgle ${q(r.c)} g</span><span>błonnik ${q(r.fb)} g</span></div>
 ${r.al.length?`<p class="al">Zawiera: ${r.al.join(', ')}</p>`:''}${o.note||''}
-<details${o.open?' open':''}><summary>Składniki i przygotowanie</summary><ul>${r.i.map(x=>`<li>${x[0]} – ${qty(x,sc)}</li>`).join('')}</ul><ol>${r.s.map(s=>`<li>${s}</li>`).join('')}</ol>${r.tip?`<p class="tip">${r.tip}</p>`:''}</details></article>`;
+<details${o.open?' open':''}><summary>Składniki i przygotowanie</summary><ul>${r.i.map(x=>{const c=icost(x,sc);return `<li>${x[0]} – ${qty(x,sc)}${c?` <span class="mut">· ${zl(c)}</span>`:''}</li>`}).join('')}</ul><ol>${r.s.map(s=>`<li>${s}</li>`).join('')}</ol>${r.tip?`<p class="tip">${r.tip}</p>`:''}</details></article>`;
 }
 
 /* ---------- profil ---------- */
@@ -450,32 +489,49 @@ function renderProfile(){
 
 /* ---------- plan ---------- */
 function pick(m,used){
-  const nm=noMeatToday();let l=eligible(m,{meat:nm}).filter(r=>!used.includes(r.id));
-  if(!l.length)l=eligible(m,{meat:nm});if(!l.length)return null;
+  const nm=noMeatToday();let base=eligible(m,{meat:nm});
+  if(S.cheap&&base.length>1){const b=base.filter(isBudget);base=b.length?b:[...base].sort((a,b)=>rcost(a)/a.k-rcost(b)/b.k).slice(0,Math.ceil(base.length/2))}
+  let l=base.filter(r=>!used.includes(r.id));
+  if(!l.length)l=base;if(!l.length)return null;
   return l[Math.floor(Math.random()*l.length)].id;
 }
 function scaleFor(r,target){return Math.min(1.6,Math.max(.6,Math.round(target/r.k*10)/10))}
-function newPlan(){const used=[],p={};activeMeals().forEach(m=>{const id=pick(m,used);p[m]=id;if(id)used.push(id)});S.plan=p;save();renderPlan()}
+function planCost(p){const t=calc(),mt=mealTargets(t),by=Object.fromEntries(R.map(r=>[r.id,r]));return Object.entries(p).reduce((a,[m,id])=>{const r=by[id];return r?a+rcost(r,scaleFor(r,mt[m])):a},0)}
+function fitBudget(p){
+  const B=+S.budget;if(!B)return p;const t=calc(),mt=mealTargets(t),nm=noMeatToday();
+  for(let k=0;k<12&&planCost(p)>B;k++){
+    let best=null;
+    for(const m of Object.keys(p)){const cur=R.find(r=>r.id===p[m]);if(!cur)continue;const c0=rcost(cur,scaleFor(cur,mt[m]));
+      for(const r of eligible(m,{meat:nm})){if(Object.values(p).includes(r.id))continue;const d=c0-rcost(r,scaleFor(r,mt[m]));if(d>0.05&&(!best||d>best.d))best={m,id:r.id,d}}}
+    if(!best)break;p[best.m]=best.id;
+  }
+  return p;
+}
+function newPlan(){const used=[],p={};activeMeals().forEach(m=>{const id=pick(m,used);p[m]=id;if(id)used.push(id)});S.plan=fitBudget(p);save();renderPlan()}
 function renderPlan(){
   if(!S.plan)newPlan();
   const t=calc(),mt=mealTargets(t),byId=Object.fromEntries(R.map(r=>[r.id,r]));
   const nm=noMeatToday();
   $('#planNote').textContent=(S.fri&&new Date().getDay()===5?'Piątek – plan bez mięsa (ryby są OK). ':'')+(S.heat==='0'?'Posiłki poza domem: tylko na zimno. ':'')+`Gotowanie do ${S.tmax} min.`;
-  let sum={k:0,p:0,f:0,c:0,fb:0};const shop={};
+  let sum={k:0,p:0,f:0,c:0,fb:0},cost=0;const shop={},shopC={};
   $('#meals').innerHTML=activeMeals().map(m=>{
     let r=byId[S.plan[m]];
     if(r&&!eligible(m,{meat:nm}).includes(r)){const id=pick(m,[]);S.plan[m]=id;r=byId[id]}
     if(!r)return `<div><div class="mh"><h3>${MEALS[m]}</h3><span>${mt[m]} kcal</span></div><p class="empty">Żaden przepis nie spełnia Twoich warunków dla tego posiłku. Spróbuj dłuższego czasu gotowania, opcji z podgrzewaniem albo mniej wykluczeń.</p></div>`;
     const sc=scaleFor(r,mt[m]);
     for(const x in sum)sum[x]+=r[x]*sc;
-    r.i.forEach(x=>{if(I[x[0]].st||x[1]==null)return;const key=x[0]+'|'+x[2];shop[key]=(shop[key]||0)+qv(x[1],x[2],sc)});
+    cost+=rcost(r,sc);
+    r.i.forEach(x=>{if(I[x[0]].st||x[1]==null)return;const key=x[0]+'|'+x[2];shop[key]=(shop[key]||0)+qv(x[1],x[2],sc);shopC[key]=(shopC[key]||0)+icost(x,sc)});
     return `<div><div class="mh"><h3>${MEALS[m]}</h3><span>cel ${mt[m]} kcal${S.away[m]?' · poza domem':''}</span></div>${card(r,sc,{btn:`<button class="sw" data-swap="${m}">Inny ↻</button>`})}</div>`;
   }).join('');
   save();
   const rows=[['Kalorie',sum.k,t.kcal,'kcal'],['Białko',sum.p,t.P,'g'],['Tłuszcz',sum.f,t.F,'g'],['Węglowodany',sum.c,t.C,'g'],['Błonnik',sum.fb,t.fb,'g']];
-  $('#tot').innerHTML=rows.map(([l,v,g,u])=>{const pc=v/g*100;return `<div class="row"><span>${l}</span><div class="bar${pc>115?' o':''}"><i style="width:${Math.min(100,pc)}%"></i></div><span>${Math.round(v)} / ${g} ${u}</span></div>`}).join('');
-  const lines=Object.entries(shop).sort().map(([k,v])=>{const [n,u]=k.split('|');return `${n} – ${num(v)} ${ul(v,u)}`});
-  $('#shop').textContent=lines.length?lines.join('\n'):'—';
+  $('#tot').innerHTML=rows.map(([l,v,g,u])=>{const pc=v/g*100;return `<div class="row"><span>${l}</span><div class="bar${pc>115&&!['Białko','Błonnik'].includes(l)?' o':''}"><i style="width:${Math.min(100,pc)}%"></i></div><span>${Math.round(v)} / ${g} ${u}</span></div>`}).join('');
+  const lines=Object.entries(shop).sort().map(([k,v])=>{const [n,u]=k.split('|');return `${n} – ${num(v)} ${ul(v,u)} (≈ ${zl(shopC[k])})`});
+  const sc2=Object.values(shopC).reduce((a,b)=>a+b,0);
+  $('#shop').textContent=lines.length?lines.join('\n')+`\n\nRazem za zużyte ilości ≈ ${zl(sc2)}`:'—';
+  const B=+S.budget;
+  $('#dayCost').innerHTML=`Koszt jedzenia na dziś: <b>≈ ${zl(cost)}</b>${B?(cost<=B+0.01?`<br><span class="sm" style="color:var(--g);font-weight:600">Mieści się w budżecie ${zl(B)}.</span>`:`<br><span class="sm" style="color:var(--t);font-weight:600">Powyżej budżetu ${zl(B)} – taniej nie udało się ułożyć przy Twoich kaloriach, wykluczeniach i czasie gotowania. Włącz wersję budżetową, wydłuż czas gotowania albo podnieś budżet.</span>`):''}<br><span class="sm mut">Miesięcznie przy takim planie ok. ${Math.round(cost*30/10)*10} zł. Liczę koszt zużytych ilości – w sklepie kupujesz całe opakowania, ale resztę zjesz w kolejne dni.</span>`;
 }
 
 /* ---------- lodówka ---------- */
@@ -485,15 +541,17 @@ function renderFridge(){
     .filter(o=>o.got.length&&o.cov>=.5).sort((a,b)=>b.cov-a.cov||(a.need.length-a.got.length)-(b.need.length-b.got.length)||a.r.t-b.r.t).slice(0,8);
   const t=calc(),mt=mealTargets(t);
   $('#fridge').innerHTML=!S.have.length?'<p class="empty">Zaznacz po lewej, co masz – pokażę przepisy, do których brakuje Ci najmniej.</p>':
-    list.length?list.map(o=>{const miss=o.need.filter(x=>!have.has(x[0])).map(x=>x[0]);const mm=m||o.r.m[0];const sc=mt[mm]?scaleFor(o.r,mt[mm]):1;
-      return card(o.r,sc,{note:`<div class="tags"><span class="tag">Masz ${o.got.length} z ${o.need.length}</span>${miss.length?`<span class="tag">Brakuje: ${miss.join(', ')}</span>`:'<span class="tag">Masz wszystko!</span>'}</div>`})}).join('')
+    list.length?list.map(o=>{const missI=o.need.filter(x=>!have.has(x[0])),miss=missI.map(x=>x[0]);const mm=m||o.r.m[0];const sc=mt[mm]?scaleFor(o.r,mt[mm]):1;const mc=missI.reduce((a,x)=>a+icost(x,sc),0);
+      return card(o.r,sc,{note:`<div class="tags"><span class="tag">Masz ${o.got.length} z ${o.need.length}</span>${miss.length?`<span class="tag">Brakuje: ${miss.join(', ')}</span><span class="tag">Dokupisz za ≈ ${zl(mc)}</span>`:'<span class="tag">Masz wszystko!</span>'}</div>`})}).join('')
     :'<p class="empty">Z bazy nic nie pasuje w co najmniej połowie. Dodaj więcej produktów albo poproś Claude o nowy przepis.</p>';
 }
 
 /* ---------- przepisy ---------- */
 function renderList(){
-  const q=$('#q').value.trim().toLowerCase(),m=$('#qMeal').value,tm=+$('#qTime').value,mine=$('#qMine').getAttribute('aria-pressed')==='true',bx=$('#qBox').getAttribute('aria-pressed')==='true';
-  const l=R.filter(r=>(!q||(r.n+' '+r.i.map(x=>x[0]).join(' ')).toLowerCase().includes(q))&&(!m||r.m.includes(m))&&r.t<=tm&&(!mine||ok(r))&&(!bx||r.b==='z'));
+  const q=$('#q').value.trim().toLowerCase(),m=$('#qMeal').value,tm=+$('#qTime').value,mine=$('#qMine').getAttribute('aria-pressed')==='true',bx=$('#qBox').getAttribute('aria-pressed')==='true',bd=$('#qBud').getAttribute('aria-pressed')==='true';
+  const so=$('#qSort').value;
+  let l=R.filter(r=>(!q||(r.n+' '+r.i.map(x=>x[0]).join(' ')).toLowerCase().includes(q))&&(!m||r.m.includes(m))&&r.t<=tm&&(!mine||ok(r))&&(!bx||r.b==='z')&&(!bd||isBudget(r)));
+  if(so==='cheap')l=[...l].sort((a,b)=>rcost(a)-rcost(b));else if(so==='time')l=[...l].sort((a,b)=>a.t-b.t);else if(so==='prot')l=[...l].sort((a,b)=>b.p-a.p);
   $('#qCount').textContent=`${l.length} z ${R.length} przepisów`;
   $('#list').innerHTML=l.map(r=>card(r,1,{note:`<div class="tags">${r.m.map(x=>`<span class="tag">${MEALS[x]}</span>`).join('')}</div>`})).join('')||'<p class="empty">Brak przepisów dla tych filtrów.</p>';
 }
@@ -513,6 +571,7 @@ function renderTips(){
   if(S.alg.includes('gluten'))L.push('<b>Bez glutenu:</b> kasza gryczana, jaglana, ryż, ziemniaki i płatki owsiane z certyfikatem „bezglutenowe”.');
   if(+S.age>=65)L.push('<b>Po 65. roku życia</b> mięśnie słabiej reagują na białko – rozłóż je równo na posiłki i zadbaj o witaminę D i wapń.');
   if(S.heat==='0'&&Object.values(S.away).some(Boolean))L.push('<b>Bez podgrzewania:</b> zainwestuj w termos obiadowy – zupa, curry czy chili wlane rano na gorąco są ciepłe w porze obiadu.');
+  if(S.cheap||+S.budget)L.push('<b>Budżet:</b> kupuj większe opakowania kaszy, płatków i ryżu, strączki suche (soczewica) lub z puszki, jajka i twaróg zamiast mięsa kilka razy w tygodniu, warzywa sezonowe i mrożone. Gotuj na 2–3 dni – mniej marnujesz.');
   if(S.tmax<=15)L.push('<b>Mało czasu:</b> jedna sesja gotowania w tygodniu (kasza, pieczony kurczak lub tofu, jajka na twardo) i przez kilka dni tylko składasz posiłki.');
   L.push('<b>Witamina D:</b> w Polsce od września do kwietnia większości dorosłych zaleca się suplementację – dawkę ustal z lekarzem lub farmaceutą.');
   $('#pers').innerHTML=L.map(x=>`<li>${x}</li>`).join('');
@@ -525,7 +584,7 @@ function aiRender(v){
   const out=$('#aiOut');out.textContent='';
   const art=document.createElement('article');art.className='rc';
   const h=document.createElement('h3');h.textContent=String(v.nazwa||'Przepis');art.append(h);
-  const meta=document.createElement('p');meta.className='meta';meta.textContent=`${v.czas_min||'?'} min · ok. ${v.kcal||'?'} kcal · białko ${v.bialko_g??'?'} g · tłuszcz ${v.tluszcz_g??'?'} g · węgle ${v.wegle_g??'?'} g · błonnik ${v.blonnik_g??'?'} g`;art.append(meta);
+  const meta=document.createElement('p');meta.className='meta';meta.textContent=`${v.czas_min||'?'} min · ok. ${v.kcal||'?'} kcal · białko ${v.bialko_g??'?'} g · tłuszcz ${v.tluszcz_g??'?'} g · węgle ${v.wegle_g??'?'} g · błonnik ${v.blonnik_g??'?'} g${v.koszt_zl!=null?` · ≈ ${Number(v.koszt_zl).toFixed(2).replace('.',',')} zł`:''}`;art.append(meta);
   const ul=document.createElement('ul');(v.skladniki||[]).forEach(s=>{const li=document.createElement('li');li.textContent=`${s.nazwa||s} – ${s.ilosc||''}`;ul.append(li)});art.append(ul);
   const ol=document.createElement('ol');(v.kroki||[]).forEach(s=>{const li=document.createElement('li');li.textContent=String(s);ol.append(li)});art.append(ol);
   if(v.wskazowka){const p=document.createElement('p');p.className='tip';p.textContent=String(v.wskazowka);art.append(p)}
@@ -543,8 +602,9 @@ Mam pod ręką: ${items.join(', ')}. Mogę też użyć: sól, pieprz, przyprawy,
 Maksymalny czas przygotowania: ${S.tmax} min.${S.away[m]?(S.heat==='1'?' Posiłek zabieram do pracy/szkoły, mogę go podgrzać.':' Posiłek zabieram ze sobą i NIE mogę go podgrzać – ma smakować na zimno.'):''}
 Dieta: ${DIETS[S.diet]}${noMeatToday()?', dziś bez mięsa':''}.
 ALERGIE – całkowicie wyklucz: ${S.alg.join(', ')||'brak'}. Nie lubię (nie używaj): ${S.dis.join(', ')||'brak'}.
+Podaj też szacunkowy koszt porcji w złotych (ceny w polskich dyskontach)${S.cheap?' – danie ma być tanie':''}.
 Zasady: dużo warzyw, pełne ziarna, mało przetworzone produkty, mało soli i cukru.
-Odpowiedz wyłącznie obiektem JSON: {"nazwa":string,"czas_min":number,"kcal":number,"bialko_g":number,"tluszcz_g":number,"wegle_g":number,"blonnik_g":number,"skladniki":[{"nazwa":string,"ilosc":string}],"kroki":[string],"wskazowka":string}`;
+Odpowiedz wyłącznie obiektem JSON: {"nazwa":string,"czas_min":number,"kcal":number,"bialko_g":number,"tluszcz_g":number,"wegle_g":number,"blonnik_g":number,"koszt_zl":number,"skladniki":[{"nazwa":string,"ilosc":string}],"kroki":[string],"wskazowka":string}`;
   const b=$('#aiBtn');b.disabled=true;$('#aiMsg').textContent='Claude układa przepis…';
   try{
     let v;
@@ -567,20 +627,24 @@ document.addEventListener('click',e=>{
   if(d.k){S[d.k]=d.k==='tmax'?+d.v:d.v;touch()}
   else if(d.m){const a=S[d.m];S[d.m]=a.includes(d.v)?a.filter(x=>x!==d.v):[...a,d.v];if(d.m==='have'){save();syncControls();renderFridge()}else touch()}
   else if(d.o){S[d.o][d.v]=S[d.o][d.v]?0:1;touch()}
-  else if(d.b){S[d.b]=!S[d.b];touch()}
+  else if(d.b){S[d.b]=!S[d.b];if(d.b==='cheap'){save();syncControls();newPlan()}else touch()}
   else if(d.rm){S.dis=S.dis.filter(x=>x!==d.rm);touch()}
   else if(d.swap){const used=Object.values(S.plan||{});S.plan[d.swap]=pick(d.swap,used);save();renderPlan()}
   else if(d.go)show(d.go);
   else if(d.tab)show(d.tab);
 });
-$$('[data-n]').forEach(e=>e.addEventListener('input',()=>{const v=parseFloat(e.value);if(!isNaN(v)){S[e.dataset.n]=v;S.touched=true;save();renderProfile();renderTips();$('#sampleNote').hidden=true}}));
+$$('[data-n]').forEach(e=>e.addEventListener('input',()=>{if(e.dataset.n==='budget'){S.budget=e.value===''?'':Math.max(0,parseFloat(e.value)||0);save();if(S.plan)S.plan=fitBudget(S.plan);return}const v=parseFloat(e.value);if(!isNaN(v)){S[e.dataset.n]=v;S.touched=true;save();renderProfile();renderTips();$('#sampleNote').hidden=true}}));
 $$('[data-s]').forEach(e=>e.addEventListener('change',()=>{S[e.dataset.s]=e.value;touch()}));
 $('#disSel').addEventListener('change',e=>{const v=e.target.value;if(v&&!S.dis.includes(v))S.dis.push(v);e.target.value='';touch()});
 $('#fMeal').addEventListener('change',renderFridge);
 $('#clearHave').addEventListener('click',()=>{S.have=[];save();syncControls();renderFridge()});
 $('#newPlan').addEventListener('click',newPlan);
-['#q','#qMeal','#qTime'].forEach(s=>$(s).addEventListener('input',renderList));
-['#qMine','#qBox'].forEach(s=>$(s).addEventListener('click',e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');renderList()}));
+function renderPrices(){$('#priceRows').innerHTML=Object.keys(PR).map(n=>{const p=PR[n],own=S.prices[n]!=null;return `<tr><td>${n}</td><td><input type="number" inputmode="decimal" step="0.1" min="0" data-p="${n}" value="${own?S.prices[n]:''}" placeholder="${String(p[0]).replace('.',',')}" aria-label="Cena: ${n}"></td><td>${p[1]}</td></tr>`}).join('')}
+renderPrices();
+$('#priceRows').addEventListener('input',e=>{const n=e.target.dataset.p;if(!n)return;const v=parseFloat(String(e.target.value).replace(',','.'));if(isNaN(v))delete S.prices[n];else S.prices[n]=v;save();renderList();renderFridge();if(!$('#v-plan').hidden)renderPlan()});
+$('#resetPrices').addEventListener('click',()=>{S.prices={};save();renderPrices();renderList();renderFridge()});
+['#q','#qMeal','#qTime','#qSort'].forEach(s=>$(s).addEventListener('input',renderList));
+['#qMine','#qBox','#qBud'].forEach(s=>$(s).addEventListener('click',e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');renderList()}));
 $('#copyShop').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#shop').textContent);$('#copyMsg').textContent='Skopiowano.'}catch(e){$('#copyMsg').textContent='Zaznacz listę i skopiuj ręcznie.'}});
 
 const TABS=['profil','plan','lodowka','przepisy','wiedza'];
